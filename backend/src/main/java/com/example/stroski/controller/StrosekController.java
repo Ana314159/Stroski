@@ -5,7 +5,6 @@ import com.example.stroski.service.StrosekService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -52,5 +51,16 @@ public class StrosekController {
     public ResponseEntity<Void> izbrisiStrosek(@PathVariable Long id) {
         strosekService.izbrisiStrosek(id);
         return ResponseEntity.noContent().build();
+    }
+    //nova
+    @GetMapping("/skupaj")
+    public double pridobiSkupnoVsoto() {
+        return strosekService.izracunajSkupnoVsoto();
+    }
+    //nova2
+    // Števec vseh vnosov
+    @GetMapping("/stevilo")
+    public long pridobiSteviloStroskov() {
+        return strosekService.vrniSteviloStroskov();
     }
 }

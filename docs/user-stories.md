@@ -247,5 +247,50 @@ Kot **uporabnik aplikacije** želim **videti skupno vsoto vseh zabeleženih stro
 | **US-04** | ✔ | ✔ | ✔ | ✔ |
 | **US-05** | ✔ | ✔ | ✔ | ✔ |
 
+## US-06: Prijava uporabnika v aplikacijo
+
+- **Odgovorni član:** Ana Dušak
+- **Ocenjena zahtevnost naloge:** 5 story points (srednje zahtevna)
+- **GitHub Issue:** #16
+
+**Uporabniška zgodba:**  
+Kot registriran uporabnik aplikacije se želim prijaviti s svojim uporabniškim imenom ali e-naslovom in geslom, da lahko varno dostopam do aplikacije in imam pregled nad svojim uporabniškim statusom.
+
+### Sprejemni kriteriji
+
+**Kriterij 1: uspešna prijava z veljavnimi podatki**
+- **Given:** Uporabnik ima ustvarjen račun v bazi podatkov in se nahaja na strani za prijavo (`prijava.html`).
+- **When:** Uporabnik vnese pravilno uporabniško ime ali e-naslov ter ustrezno geslo in potrdi obrazec.
+- **Then:** Sistem preveri veljavnost vnosa, shrani podatke prijavljenega uporabnika v `localStorage` ter uporabnika preusmeri na glavno stran (`index.html`), kjer se prikaže njegov status prijave.
+
+**Kriterij 2: zavrnitev prijave ob napačnih podatkih**
+- **Given:** Uporabnik je na strani za prijavo (`prijava.html`).
+- **When:** Uporabnik vnese neobstoječe uporabniško ime/e-naslov ali napačno geslo ter odda obrazec.
+- **Then:** Sistem zavrne prijavo (status `401 Unauthorized`) in na obrazcu prikaže jasno opozorilo (`Napačno uporabniško ime/e-naslov ali geslo.`), ne da bi uporabnika preusmeril.
+
+**Kriterij 3: prazen obrazec ali napaka strežnika**
+- **Given:** Uporabnik je na strani za prijavo in pusti obvezna polja prazna ali pa pride do napake pri povezavi s strežnikom.
+- **When:** Uporabnik poskuša oddati obrazec za prijavo.
+- **Then:** Brskalnik prepreči oddajo praznih polj, ob nedostopnosti strežnika pa se uporabniku izpiše ustrezno sporočilo o napaki pri povezavi, ne da bi se aplikacija sesula.
+
+### Podrobnosti implementacije
+- **Backend:** končna točka `POST /api/auth/prijava` v `AuthController`, sprejme DTO `PrijavaZahteva` (uporabniško ime ali e-naslov + geslo) in vrne `UporabnikOdgovor`.
+- **Poslovna logika:** metoda `UporabnikService.prijavi()` poišče uporabnika v bazi preko `UporabnikRepository` (`findByUporabniskoImeIgnoreCase` ali `findByEmailIgnoreCase`) in preveri geslo s `PasswordEncoder.matches()` (BCrypt).
+- **Baza podatkov:** tabela `uporabnik` v PostgreSQL (entiteta `Uporabnik`), kjer so shranjeni registrirani uporabniki in njihovi zgoščeni zapisi gesel (`geslo_hash`).
+- **Frontend:** nova stran `frontend/public/prijava.html` z obrazcem za prijavo in klicem `fetch` na `/api/auth/prijava`, povezava iz `index.html` ter prikaz statusa prijave in gumba za odjavo preko `localStorage`.
+
+### Naloge (sub-issues)
+
+| ID | Naziv | Opis |
+| :--- | :--- | :--- |
+| **T-06.1** | Backend: DTO, repozitorij, storitev in končna točka za prijavo | Ustvariti `PrijavaZahteva`, dodati poizvedbi v `UporabnikRepository`, metodo `prijavi()` v `UporabnikService` ter `POST /api/auth/prijava` v `AuthController`. |
+| **T-06.2** | Frontend: stran za prijavo in prikaz statusa prijave | Ustvariti `prijava.html` s klicem API-ja in shranjevanjem seje v `localStorage` ter dodati povezavo in prikaz prijave/odjave v `index.html`. |
+
+### Definition of Ready: pregled pred implementacijo
+
+| Zgodba | Jasno definirana | Sprejemni kriteriji jasni in merljivi | Ekipa razume namen | Podrobnosti implementacije zapisane |
+| :--- | :---: | :---: | :---: | :---: |
+| **US-06** | ✔ | ✔ | ✔ | ✔ |
+
 
 

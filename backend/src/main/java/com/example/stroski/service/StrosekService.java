@@ -46,4 +46,14 @@ public class StrosekService {
     public void izbrisiStrosek(Long id) {
         strosekRepository.deleteById(id);
     }
+
+    //nova funkc
+    public double izracunajSkupnoVsoto() {
+        List<Strosek> vsiStroski = vrniVseStroske(null, null);
+        return vsiStroski.stream().mapToDouble(Strosek::getZnesek).sum();
+    }
+    //nova2
+    public long vrniSteviloStroskov() {
+        return strosekRepository.count();
+    }
 }

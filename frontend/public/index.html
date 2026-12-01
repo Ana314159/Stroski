@@ -14,7 +14,7 @@
 </head>
 <body>
     <h1>Spremljanje stroškov</h1>
-    <p><a href="registracija.html">Registracija</a></p>
+    <p><a href="prijava.html">Prijava</a> |<a href="registracija.html">Registracija</a></p>
 
     <h2 id="obrazecNaslov">Dodaj nov strošek</h2>
     <form id="strosekForm">
@@ -34,6 +34,11 @@
     </form>
 
     <h2>Seznam stroškov</h2>
+
+    <div class="povzetek-box" style="margin-bottom: 15px; padding: 10px 15px; background-color: #eef6ff; border: 1px solid #b8d4f0; border-radius: 5px;">
+    <strong>Skupna vsota stroškov:</strong> <span id="skupniZnesek">0.00</span> € &nbsp;|&nbsp;
+    <strong>Število vnosov:</strong> <span id="steviloVnosov">0</span>
+</div>
 
     <!-- DODATNI FUNKCIONALNOSTI: Iskanje in Filtriranje -->
     <div class="filter-box">
@@ -108,8 +113,29 @@
                         </tr>
                     `;
                 });
+                await izracunajSkupnoVsoto();
+                await osveziStevec();
             } catch (err) {
                 console.error("Napaka pri nalaganju stroškov:", err);
+            }
+        }
+
+        async function izracunajSkupnoVsoto() {
+            try {
+                const res = await fetch(`${API_URL}/skupaj`);
+                const vsota = await res.json();
+                document.getElementById('skupniZnesek').innerText = vsota.toFixed(2);
+            } catch (err) {
+                console.error("Napaka pri izračunu vsote:", err);
+            }
+        }
+        async function osveziStevec() {
+            try {
+                const res = await fetch(`${API_URL}/stevilo`);
+                const stevilo = await res.json();
+                document.getElementById('steviloVnosov').innerText = stevilo;
+            } catch (err) {
+                console.error("Napaka pri pridobivanju števca:", err);
             }
         }
 
@@ -194,6 +220,8 @@
         // Zagon ob nalaganju strani
         naloziKategorije();
         naloziStroske();
+        izracunajSkupnoVsoto();
+        osveziStevec();
     </script>
 </body>
 </html>
