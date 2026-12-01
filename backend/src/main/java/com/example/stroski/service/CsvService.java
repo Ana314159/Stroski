@@ -2,8 +2,10 @@ package com.example.stroski.service;
 
 import com.example.stroski.model.Kategorija;
 import com.example.stroski.model.Strosek;
+import com.example.stroski.model.Uporabnik;
 import com.example.stroski.repository.KategorijaRepository;
 import com.example.stroski.repository.StrosekRepository;
+import com.example.stroski.repository.UporabnikRepository;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
@@ -44,10 +46,14 @@ public class CsvService {
 
     private final StrosekRepository strosekRepository;
     private final KategorijaRepository kategorijaRepository;
+    private final UporabnikRepository uporabnikRepository;
 
-    public CsvService(StrosekRepository strosekRepository, KategorijaRepository kategorijaRepository) {
+    public CsvService(StrosekRepository strosekRepository,
+                      KategorijaRepository kategorijaRepository,
+                      UporabnikRepository uporabnikRepository) {
         this.strosekRepository = strosekRepository;
         this.kategorijaRepository = kategorijaRepository;
+        this.uporabnikRepository = uporabnikRepository;
     }
 
     // ------------------------------------------------------------------ IZVOZ
@@ -91,12 +97,19 @@ public class CsvService {
 
     /**
      * Prebere CSV s stolpci naziv, znesek, kategorija, datum. Veljavne vrstice shrani,
-     * neveljavne preskoči in jih opiše v poročilu.
+     * neveljavne preskoči in jih opiše v poročilu. Vsak uvožen strošek pripada podanemu uporabniku.
      *
-     * @throws IllegalArgumentException če datoteka nima pričakovane oblike (ne shrani se nič)
+     * @throws IllegalArgumentException če uporabnik ne obstaja ali datoteka nima pričakovane oblike
+     *                                  (v tem primeru se ne shrani nič)
      */
     @Transactional
-    public UvozPorocilo uvozi(InputStream in) throws IOException {
+    public UvozPorocilo uvozi(InputStream in, Long uporabnikId) throws IOException {
+        if (uporabnikId == null) {
+            throw new IllegalArgumentException("Manjka ID uporabnika.");
+        }
+        Uporabnik uporabnik = uporabnikRepository.findById(uporabnikId)
+                .orElseThrow(() -> new IllegalArgumentException("Uporabnik z ID " + uporabnikId + " ne obstaja."));
+
         String besedilo = preberiBesedilo(in);
         if (besedilo.isBlank()) {
             throw new IllegalArgumentException("Datoteka je prazna.");
@@ -144,7 +157,7 @@ public class CsvService {
                 String napaka = null;
                 Strosek strosek = null;
                 try {
-                    strosek = preberiVrstico(zapis, kategorije);
+                    strosek = preberiVrstico(zapis, kategorije, uporabnik);
                 } catch (IllegalArgumentException e) {
                     napaka = e.getMessage();
                 }
@@ -163,7 +176,7 @@ public class CsvService {
         return new UvozPorocilo(veljavni.size(), zavrnjenih, napake);
     }
 
-    private Strosek preberiVrstico(CSVRecord zapis, Map<String, Kategorija> kategorije) {
+    private Strosek preberiVrstico(CSVRecord zapis, Map<String, Kategorija> kategorije, Uporabnik uporabnik) {
         if (!zapis.isConsistent()) {
             throw new IllegalArgumentException("število stolpcev se ne ujema z glavo.");
         }
@@ -186,7 +199,9 @@ public class CsvService {
 
         LocalDate datum = parsirajDatum(zapis.get("datum"));
 
-        return new Strosek(naziv.trim(), znesek, kategorija, datum);
+        Strosek strosek = new Strosek(naziv.trim(), znesek, kategorija, datum);
+        strosek.setUporabnik(uporabnik);
+        return strosek;
     }
 
     /** Sprejme 12.50, 12,50 in 1.234,50. */

@@ -30,11 +30,12 @@ public class CsvController {
         this.strosekService = strosekService;
     }
 
-    /** Izvoz stroškov v CSV; upošteva enake filtre kot seznam (naziv, kategorijaId). */
+    /** Izvoz stroškov v CSV; upošteva enake filtre kot seznam (naziv, kategorijaId, uporabnikId). */
     @GetMapping("/izvoz")
     public ResponseEntity<byte[]> izvoz(@RequestParam(required = false) String naziv,
-                                        @RequestParam(required = false) Long kategorijaId) throws IOException {
-        List<Strosek> stroski = strosekService.vrniVseStroske(naziv, kategorijaId);
+                                        @RequestParam(required = false) Long kategorijaId,
+                                        @RequestParam(required = false) Long uporabnikId) throws IOException {
+        List<Strosek> stroski = strosekService.vrniVseStroske(naziv, kategorijaId, uporabnikId);
         StringWriter pisalec = new StringWriter();
         csvService.izvozi(stroski, pisalec);
 
@@ -45,14 +46,15 @@ public class CsvController {
                 .body(pisalec.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    /** Uvoz stroškov iz CSV (multipart, polje "datoteka"). */
+    /** Uvoz stroškov iz CSV (multipart, polji "datoteka" in "uporabnikId"). */
     @PostMapping(value = "/uvoz", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> uvoz(@RequestParam("datoteka") MultipartFile datoteka) {
+    public ResponseEntity<?> uvoz(@RequestParam("datoteka") MultipartFile datoteka,
+                                  @RequestParam("uporabnikId") Long uporabnikId) {
         if (datoteka.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("sporocilo", "Izberi CSV datoteko."));
         }
         try {
-            return ResponseEntity.ok(csvService.uvozi(datoteka.getInputStream()));
+            return ResponseEntity.ok(csvService.uvozi(datoteka.getInputStream(), uporabnikId));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("sporocilo", e.getMessage()));
         } catch (IOException e) {
