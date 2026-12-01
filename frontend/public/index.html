@@ -10,32 +10,11 @@
         form, .filter-box { margin-bottom: 20px; padding: 15px; background-color: #f9f9f9; border: 1px solid #ddd; border-radius: 5px; }
         input, select { margin-right: 10px; padding: 5px; }
         button { padding: 5px 10px; cursor: pointer; }
-        .limit-box { max-width: 520px; margin: 20px 0; padding: 18px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9; }
-        .limit-box progress { display: block; width: 100%; height: 18px; margin: 12px 0; accent-color: #287a50; }
-        .limit-alert { color: #a32121; font-weight: bold; }
     </style>
 </head>
 <body>
     <h1>Spremljanje stroškov</h1>
     <p><a href="prijava.html">Prijava</a> |<a href="registracija.html">Registracija</a></p>
-
-    <section class="limit-box" aria-labelledby="limitNaslov">
-        <h2 id="limitNaslov">Mesečni limit</h2>
-        <form id="limitForm">
-            <label for="limitMesec">Mesec:</label>
-            <input type="month" id="limitMesec" required>
-            <label for="limitZnesek">Limit (€):</label>
-            <input type="number" id="limitZnesek" min="0.01" step="0.01" required>
-            <button type="submit">Shrani limit</button>
-        </form>
-        <p id="limitStanje" aria-live="polite">Nalaganje mesečnega limita …</p>
-        <progress id="limitIndikator" max="100" value="0" aria-label="Delež porabljenega limita"></progress>
-        <p id="limitOpozorilo" class="limit-alert" role="alert"></p>
-        <p id="limitNapaka" role="alert"></p>
-    </section>
-
-    <div id="statusPrijave" style="margin-bottom: 10px; font-weight: bold;"></div>
-    <button type="button" id="odjavaBtn" style="display:none; margin-bottom: 15px;" onclick="odjaviSe()">Odjavi se</button>
 
     <h2 id="obrazecNaslov">Dodaj nov strošek</h2>
     <form id="strosekForm">
@@ -73,6 +52,15 @@
         <button type="button" onclick="pocistiFiltre()">Počisti filtre</button>
     </div>
 
+    <!-- Uvoz CSV -->
+    <div class="filter-box">
+        <strong>Uvoz CSV:</strong><br><br>
+        <input type="file" id="csvDatoteka" accept=".csv,text/csv">
+        <button type="button" onclick="uvoziCsv()">Uvozi CSV</button>
+        <div id="csvPorocilo" style="margin-top:10px;"></div>
+        <small>Format: <code>naziv;znesek;kategorija;datum</code> (datum LLLL-MM-DD ali D.M.LLLL).</small>
+    </div>
+
     <table>
         <thead>
             <tr>
@@ -90,76 +78,6 @@
     <script>
         const API_URL = 'http://localhost:8080/api/stroski';
         const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
-        const LIMIT_URL = 'http://localhost:8080/api/limit';
-
-        const formatZneska = znesek => `${Number(znesek).toFixed(2)} €`;
-        async function naloziLimit() {
-            const mesec = document.getElementById('limitMesec').value;
-            if (!mesec) return;
-            const napaka = document.getElementById('limitNapaka');
-            napaka.textContent = '';
-            try {
-                const res = await fetch(`${LIMIT_URL}?mesec=${encodeURIComponent(mesec)}`);
-                if (!res.ok) throw new Error('Podatkov o mesečnem limitu ni bilo mogoče naložiti.');
-                const podatek = await res.json();
-                const stanje = document.getElementById('limitStanje');
-                const opozorilo = document.getElementById('limitOpozorilo');
-                const indikator = document.getElementById('limitIndikator');
-                if (podatek.limit === null) {
-                    stanje.textContent = `Za ${podatek.letoMesec} limit še ni nastavljen. Porabljeno: ${formatZneska(podatek.porabljeno)}.`;
-                    indikator.value = 0;
-                    opozorilo.textContent = '';
-                    return;
-                }
-                document.getElementById('limitZnesek').value = podatek.limit;
-                stanje.textContent = `Limit: ${formatZneska(podatek.limit)} · Porabljeno: ${formatZneska(podatek.porabljeno)} · Preostanek: ${formatZneska(podatek.preostanek)}`;
-                indikator.value = Math.min(100, Number(podatek.porabljeno) / Number(podatek.limit) * 100);
-                opozorilo.textContent = podatek.prekoracen ? `Mesečni limit je presežen za ${formatZneska(Math.abs(podatek.preostanek))}.` : '';
-            } catch (err) { napaka.textContent = err.message; }
-        }
-
-        const zdaj = new Date();
-        document.getElementById('limitMesec').value = `${zdaj.getFullYear()}-${String(zdaj.getMonth() + 1).padStart(2, '0')}`;
-        document.getElementById('limitMesec').addEventListener('change', naloziLimit);
-        document.getElementById('limitForm').addEventListener('submit', async e => {
-            e.preventDefault();
-            const napaka = document.getElementById('limitNapaka');
-            napaka.textContent = '';
-            const znesek = document.getElementById('limitZnesek').value;
-            if (!znesek || Number(znesek) <= 0) { napaka.textContent = 'Limit mora biti veljaven znesek, večji od 0.'; return; }
-            try {
-                const res = await fetch(LIMIT_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letoMesec: document.getElementById('limitMesec').value, znesek }) });
-                const odgovor = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(odgovor.sporocilo || odgovor.message || odgovor.error || 'Limita ni bilo mogoče shraniti. Preverite vneseni znesek.');
-                await naloziLimit();
-            } catch (err) { napaka.textContent = err.message; }
-        });
-
-        const prijavljenUporabnik = JSON.parse(localStorage.getItem('prijavljenUporabnik') || 'null');
-
-        function dodajUporabnikaVUrl(url) {
-            if (!prijavljenUporabnik || !prijavljenUporabnik.id) return url;
-            const locitelj = url.includes('?') ? '&' : '?';
-            return `${url}${locitelj}uporabnikId=${encodeURIComponent(prijavljenUporabnik.id)}`;
-        }
-
-        function posodobiPrikazPrijave() {
-            const statusEl = document.getElementById('statusPrijave');
-            const odjavaEl = document.getElementById('odjavaBtn');
-
-            if (prijavljenUporabnik && prijavljenUporabnik.uporabniskoIme) {
-                statusEl.innerText = `Prijavljen kot: ${prijavljenUporabnik.uporabniskoIme}`;
-                odjavaEl.style.display = 'inline-block';
-            } else {
-                statusEl.innerText = 'Nisi prijavljen (prikazani so vsi stroški).';
-                odjavaEl.style.display = 'none';
-            }
-        }
-
-        function odjaviSe() {
-            localStorage.removeItem('prijavljenUporabnik');
-            window.location.reload();
-        }
 
         // Nalaganje kategorij v oba padajoča menija
         async function naloziKategorije() {
@@ -185,25 +103,32 @@
         // Funkcija za nalaganje stroškov v tabelo (podpira parametre za iskanje/filtriranje)
         async function naloziStroske(url = API_URL) {
             try {
-                const res = await fetch(dodajUporabnikaVUrl(url));
-                //const res = await fetch(url);
+                const res = await fetch(url);
                 const stroski = await res.json();
                 const tabela = document.getElementById('stroskiTabela');
-                tabela.innerHTML = '';
+                tabela.textContent = '';
                 stroski.forEach(s => {
-                    tabela.innerHTML += `
-                        <tr>
-                            <td>${s.id}</td>
-                            <td>${s.naziv}</td>
-                            <td>${s.znesek}</td>
-                            <td>${s.kategorija ? s.kategorija.naziv : ''}</td>
-                            <td>${s.datum}</td>
-                            <td>
-                                <button onclick="napolniZaUrejanje(${s.id}, '${s.naziv}', ${s.znesek}, ${s.kategorija ? s.kategorija.id : ''}, '${s.datum}')">Uredi</button>
-                                <button onclick="izbrisiStrosak(${s.id})">Izbriši</button>
-                            </td>
-                        </tr>
-                    `;
+                    // Vrstico gradimo z textContent in addEventListener (ne z innerHTML), da uvoženi
+                    // nazivi z HTML znački ali apostrofom ne morejo izvesti kode ali pokvariti gumbov.
+                    const vrstica = document.createElement('tr');
+                    [s.id, s.naziv, s.znesek, s.kategorija ? s.kategorija.naziv : '', s.datum].forEach(vrednost => {
+                        const celica = document.createElement('td');
+                        celica.textContent = (vrednost === null || vrednost === undefined) ? '' : vrednost;
+                        vrstica.appendChild(celica);
+                    });
+
+                    const akcije = document.createElement('td');
+                    const gumbUredi = document.createElement('button');
+                    gumbUredi.textContent = 'Uredi';
+                    gumbUredi.addEventListener('click', () =>
+                        napolniZaUrejanje(s.id, s.naziv, s.znesek, s.kategorija ? s.kategorija.id : '', s.datum));
+                    const gumbIzbrisi = document.createElement('button');
+                    gumbIzbrisi.textContent = 'Izbriši';
+                    gumbIzbrisi.addEventListener('click', () => izbrisiStrosak(s.id));
+                    akcije.append(gumbUredi, ' ', gumbIzbrisi);
+                    vrstica.appendChild(akcije);
+
+                    tabela.appendChild(vrstica);
                 });
                 await izracunajSkupnoVsoto();
                 await osveziStevec();
@@ -214,8 +139,7 @@
 
         async function izracunajSkupnoVsoto() {
             try {
-                const res = await fetch(dodajUporabnikaVUrl(`${API_URL}/skupaj`));
-                //const res = await fetch(`${API_URL}/skupaj`);
+                const res = await fetch(`${API_URL}/skupaj`);
                 const vsota = await res.json();
                 document.getElementById('skupniZnesek').innerText = vsota.toFixed(2);
             } catch (err) {
@@ -224,8 +148,7 @@
         }
         async function osveziStevec() {
             try {
-                const res = await fetch(dodajUporabnikaVUrl(`${API_URL}/stevilo`));
-                //const res = await fetch(`${API_URL}/stevilo`);
+                const res = await fetch(`${API_URL}/stevilo`);
                 const stevilo = await res.json();
                 document.getElementById('steviloVnosov').innerText = stevilo;
             } catch (err) {
@@ -264,9 +187,6 @@
                 kategorija: { id: parseInt(document.getElementById('kategorijaSelect').value) },
                 datum: document.getElementById('datum').value
             };
-            if (prijavljenUporabnik && prijavljenUporabnik.id) {
-                novStrosak.uporabnik = { id: prijavljenUporabnik.id };
-                }
 
             if (id) {
                 // Če ID obstaja, izvedemo PUT (UREJANJE)
@@ -286,7 +206,6 @@
 
             ponastaviObrazec();
             pocistiFiltre();
-            await naloziLimit();
         });
 
         // Napolni obrazec s podatki izbranega stroška za urejanje
@@ -313,7 +232,50 @@
         async function izbrisiStrosak(id) {
             await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
             pocistiFiltre();
-            await naloziLimit();
+        }
+
+        // Uvoz stroškov iz CSV datoteke
+        async function uvoziCsv() {
+            const datoteka = document.getElementById('csvDatoteka').files[0];
+            if (!datoteka) {
+                prikaziCsvPorocilo('Najprej izberi CSV datoteko.', true);
+                return;
+            }
+
+            const podatki = new FormData();
+            podatki.append('datoteka', datoteka);
+
+            try {
+                const res = await fetch(`${API_URL}/uvoz`, { method: 'POST', body: podatki });
+                const rezultat = await res.json().catch(() => ({}));
+
+                if (res.status === 413) {
+                    prikaziCsvPorocilo('Datoteka je prevelika (največ 1 MB).', true);
+                    return;
+                }
+                if (!res.ok) {
+                    prikaziCsvPorocilo(rezultat.sporocilo || 'Uvoz ni uspel.', true);
+                    return;
+                }
+
+                let sporocilo = `Uvoženih: ${rezultat.uvozenih}, zavrnjenih: ${rezultat.zavrnjenih}.`;
+                if (rezultat.napake && rezultat.napake.length > 0) {
+                    sporocilo += '\n' + rezultat.napake.join('\n');
+                }
+                prikaziCsvPorocilo(sporocilo, rezultat.zavrnjenih > 0);
+                document.getElementById('csvDatoteka').value = '';
+                pocistiFiltre();
+            } catch (err) {
+                prikaziCsvPorocilo('Napaka pri povezavi s strežnikom.', true);
+            }
+        }
+
+        // textContent (ne innerHTML), ker sporočilo vsebuje podatke iz datoteke
+        function prikaziCsvPorocilo(besedilo, jeNapaka) {
+            const polje = document.getElementById('csvPorocilo');
+            polje.textContent = besedilo;
+            polje.style.whiteSpace = 'pre-line';
+            polje.style.color = jeNapaka ? '#b00020' : '#1b6e1b';
         }
 
         // Zagon ob nalaganju strani
@@ -321,8 +283,6 @@
         naloziStroske();
         izracunajSkupnoVsoto();
         osveziStevec();
-        posodobiPrikazPrijave();
-        naloziLimit();
     </script>
 </body>
 </html>
