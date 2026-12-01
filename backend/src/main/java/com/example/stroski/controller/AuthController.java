@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.example.stroski.dto.PrijavaZahteva;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -24,5 +25,10 @@ public class AuthController {
     public ResponseEntity<UporabnikOdgovor> registracija(@Valid @RequestBody RegistracijaZahteva zahteva) {
         Uporabnik uporabnik = uporabnikService.registriraj(zahteva);
         return ResponseEntity.status(HttpStatus.CREATED).body(UporabnikOdgovor.iz(uporabnik));
+    }
+    @PostMapping("/prijava")
+    public ResponseEntity<UporabnikOdgovor> prijava(@Valid @RequestBody PrijavaZahteva zahteva) {
+        Uporabnik uporabnik = uporabnikService.prijavi(zahteva);
+        return ResponseEntity.ok(UporabnikOdgovor.iz(uporabnik));
     }
 }

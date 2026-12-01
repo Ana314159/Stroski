@@ -14,7 +14,18 @@ public class StrosekService {
     @Autowired
     private StrosekRepository strosekRepository;
 
-    public List<Strosek> vrniVseStroske(String naziv, Long kategorijaId) {
+public List<Strosek> vrniVseStroske(String naziv, Long kategorijaId, Long uporabnikId) {
+
+    //public List<Strosek> vrniVseStroske(String naziv, Long kategorijaId) {
+    if (uporabnikId != null) {
+        if (naziv != null && !naziv.trim().isEmpty()) {
+            return strosekRepository.findByUporabnikIdAndNazivContainingIgnoreCase(uporabnikId, naziv);
+        }
+        if (kategorijaId != null) {
+            return strosekRepository.findByUporabnikIdAndKategorijaId(uporabnikId, kategorijaId);
+        }
+        return strosekRepository.findByUporabnikId(uporabnikId);
+    }
     if (naziv != null && !naziv.trim().isEmpty()) {
         return strosekRepository.findByNazivContainingIgnoreCase(naziv);//baza 
     }
@@ -39,6 +50,9 @@ public class StrosekService {
             strosek.setZnesek(noviStrosek.getZnesek());
             strosek.setKategorija(noviStrosek.getKategorija());
             strosek.setDatum(noviStrosek.getDatum());
+            if (noviStrosek.getUporabnik() != null) {
+                strosek.setUporabnik(noviStrosek.getUporabnik());
+            }
             return strosekRepository.save(strosek);
         }).orElseThrow(() -> new RuntimeException("Strošek z ID " + id + " ne obstaja."));
     }
@@ -46,4 +60,24 @@ public class StrosekService {
     public void izbrisiStrosek(Long id) {
         strosekRepository.deleteById(id);
     }
+
+    public double izracunajSkupnoVsoto(Long uporabnikId) {
+        List<Strosek> vsiStroski = vrniVseStroske(null, null, uporabnikId);
+        return vsiStroski.stream().mapToDouble(Strosek::getZnesek).sum();
+    }
+
+    public long vrniSteviloStroskov(Long uporabnikId) {
+        return vrniVseStroske(null, null, uporabnikId).size();
+    }
 }
+
+    //nova funkc
+    //public double izracunajSkupnoVsoto() {
+       // List<Strosek> vsiStroski = vrniVseStroske(null, null);
+       // return vsiStroski.stream().mapToDouble(Strosek::getZnesek).sum();
+   // }
+    //nova2
+    //public long vrniSteviloStroskov() {
+       // return strosekRepository.count();
+    //}
+//}

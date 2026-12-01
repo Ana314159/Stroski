@@ -5,7 +5,6 @@ import com.example.stroski.service.StrosekService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -21,8 +20,9 @@ public class StrosekController {
     @GetMapping
     public List<Strosek> pridobiVseStroske(
             @RequestParam(required = false) String naziv,//ni potrebno 
-            @RequestParam(required = false) Long kategorijaId) {
-        return strosekService.vrniVseStroske(naziv, kategorijaId);
+            @RequestParam(required = false) Long kategorijaId, 
+            @RequestParam(required = false) Long uporabnikId){
+        return strosekService.vrniVseStroske(naziv, kategorijaId, uporabnikId);
     }
 
 
@@ -53,4 +53,15 @@ public class StrosekController {
         strosekService.izbrisiStrosek(id);
         return ResponseEntity.noContent().build();
     }
+    //nova
+    @GetMapping("/skupaj")
+public double pridobiSkupnoVsoto(@RequestParam(required = false) Long uporabnikId) {
+    return strosekService.izracunajSkupnoVsoto(uporabnikId);
+}
+    //nova2
+    // Števec vseh vnosov
+    @GetMapping("/stevilo")
+public long pridobiSteviloStroskov(@RequestParam(required = false) Long uporabnikId) {
+    return strosekService.vrniSteviloStroskov(uporabnikId);
+}
 }

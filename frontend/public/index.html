@@ -14,7 +14,10 @@
 </head>
 <body>
     <h1>Spremljanje stroškov</h1>
-    <p><a href="registracija.html">Registracija</a></p>
+    <p><a href="prijava.html">Prijava</a> |<a href="registracija.html">Registracija</a></p>
+
+    <div id="statusPrijave" style="margin-bottom: 10px; font-weight: bold;"></div>
+    <button type="button" id="odjavaBtn" style="display:none; margin-bottom: 15px;" onclick="odjaviSe()">Odjavi se</button>
 
     <h2 id="obrazecNaslov">Dodaj nov strošek</h2>
     <form id="strosekForm">
@@ -34,6 +37,11 @@
     </form>
 
     <h2>Seznam stroškov</h2>
+
+    <div class="povzetek-box" style="margin-bottom: 15px; padding: 10px 15px; background-color: #eef6ff; border: 1px solid #b8d4f0; border-radius: 5px;">
+    <strong>Skupna vsota stroškov:</strong> <span id="skupniZnesek">0.00</span> € &nbsp;|&nbsp;
+    <strong>Število vnosov:</strong> <span id="steviloVnosov">0</span>
+</div>
 
     <!-- DODATNI FUNKCIONALNOSTI: Iskanje in Filtriranje -->
     <div class="filter-box">
@@ -65,6 +73,32 @@
         const API_URL = 'http://localhost:8080/api/stroski';
         const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
 
+        const prijavljenUporabnik = JSON.parse(localStorage.getItem('prijavljenUporabnik') || 'null');
+
+        function dodajUporabnikaVUrl(url) {
+            if (!prijavljenUporabnik || !prijavljenUporabnik.id) return url;
+            const locitelj = url.includes('?') ? '&' : '?';
+            return `${url}${locitelj}uporabnikId=${encodeURIComponent(prijavljenUporabnik.id)}`;
+        }
+
+        function posodobiPrikazPrijave() {
+            const statusEl = document.getElementById('statusPrijave');
+            const odjavaEl = document.getElementById('odjavaBtn');
+
+            if (prijavljenUporabnik && prijavljenUporabnik.uporabniskoIme) {
+                statusEl.innerText = `Prijavljen kot: ${prijavljenUporabnik.uporabniskoIme}`;
+                odjavaEl.style.display = 'inline-block';
+            } else {
+                statusEl.innerText = 'Nisi prijavljen (prikazani so vsi stroški).';
+                odjavaEl.style.display = 'none';
+            }
+        }
+
+        function odjaviSe() {
+            localStorage.removeItem('prijavljenUporabnik');
+            window.location.reload();
+        }
+
         // Nalaganje kategorij v oba padajoča menija
         async function naloziKategorije() {
             try {
@@ -89,7 +123,8 @@
         // Funkcija za nalaganje stroškov v tabelo (podpira parametre za iskanje/filtriranje)
         async function naloziStroske(url = API_URL) {
             try {
-                const res = await fetch(url);
+                const res = await fetch(dodajUporabnikaVUrl(url));
+                //const res = await fetch(url);
                 const stroski = await res.json();
                 const tabela = document.getElementById('stroskiTabela');
                 tabela.innerHTML = '';
@@ -108,8 +143,31 @@
                         </tr>
                     `;
                 });
+                await izracunajSkupnoVsoto();
+                await osveziStevec();
             } catch (err) {
                 console.error("Napaka pri nalaganju stroškov:", err);
+            }
+        }
+
+        async function izracunajSkupnoVsoto() {
+            try {
+                const res = await fetch(dodajUporabnikaVUrl(`${API_URL}/skupaj`));
+                //const res = await fetch(`${API_URL}/skupaj`);
+                const vsota = await res.json();
+                document.getElementById('skupniZnesek').innerText = vsota.toFixed(2);
+            } catch (err) {
+                console.error("Napaka pri izračunu vsote:", err);
+            }
+        }
+        async function osveziStevec() {
+            try {
+                const res = await fetch(dodajUporabnikaVUrl(`${API_URL}/stevilo`));
+                //const res = await fetch(`${API_URL}/stevilo`);
+                const stevilo = await res.json();
+                document.getElementById('steviloVnosov').innerText = stevilo;
+            } catch (err) {
+                console.error("Napaka pri pridobivanju števca:", err);
             }
         }
 
@@ -144,6 +202,9 @@
                 kategorija: { id: parseInt(document.getElementById('kategorijaSelect').value) },
                 datum: document.getElementById('datum').value
             };
+            if (prijavljenUporabnik && prijavljenUporabnik.id) {
+                novStrosak.uporabnik = { id: prijavljenUporabnik.id };
+                }
 
             if (id) {
                 // Če ID obstaja, izvedemo PUT (UREJANJE)
@@ -194,6 +255,9 @@
         // Zagon ob nalaganju strani
         naloziKategorije();
         naloziStroske();
+        izracunajSkupnoVsoto();
+        osveziStevec();
+        posodobiPrikazPrijave();
     </script>
 </body>
 </html>

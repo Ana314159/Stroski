@@ -14,4 +14,10 @@ public interface StrosekRepository extends JpaRepository<Strosek, Long> {
 
     
     List<Strosek> findByKategorijaId(Long kategorijaId);
+
+    List<Strosek> findByUporabnikId(Long uporabnikId);
+
+    List<Strosek> findByUporabnikIdAndNazivContainingIgnoreCase(Long uporabnikId, String naziv);
+
+    List<Strosek> findByUporabnikIdAndKategorijaId(Long uporabnikId, Long kategorijaId);
 }

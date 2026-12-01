@@ -8,6 +8,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.stroski.dto.PrijavaZahteva;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UporabnikService {
@@ -31,6 +34,7 @@ public class UporabnikService {
         if (uporabnikRepository.existsByEmailIgnoreCase(email)) {
             throw new PodvojenUporabnikException("Uporabnik s tem e-naslovom že obstaja.", "email");
         }
+        
 
         Uporabnik uporabnik = new Uporabnik(ime, email, passwordEncoder.encode(zahteva.geslo()));
 
@@ -42,4 +46,26 @@ public class UporabnikService {
                     "Uporabnik s tem uporabniškim imenom ali e-naslovom že obstaja.", null);
         }
     }
-}
+
+                    public Uporabnik prijavi(PrijavaZahteva zahteva) {
+        String vhod = zahteva.prijava().trim();
+
+        Uporabnik uporabnik = (vhod.contains("@")
+                ? uporabnikRepository.findByEmailIgnoreCase(vhod.toLowerCase())
+                : uporabnikRepository.findByUporabniskoImeIgnoreCase(vhod))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Napačno uporabniško ime/e-naslov ali geslo."
+                ));
+
+        if (!passwordEncoder.matches(zahteva.geslo(), uporabnik.getGesloHash())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Napačno uporabniško ime/e-naslov ali geslo."
+            );
+        }
+
+        return uporabnik;
+        }
+    }
+
