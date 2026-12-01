@@ -354,11 +354,11 @@ Kot registriran uporabnik aplikacije se želim prijaviti s svojim uporabniškim 
 | **US-06** | ✔ | ✔ | ✔ | ✔ |
 | **US-07** | ✔ | ✔ | ✔ | ✔ |
 
-## US-07: Pregled in upravljanje lastnih stroškov prijavljenega uporabnika
+## US-08: Pregled in upravljanje lastnih stroškov prijavljenega uporabnika
 
 - **Odgovorni član:** Ana Dušak
 - **Ocenjena zahtevnost naloge:** 5 story points (srednje zahtevna)
-- **GitHub Issue:** #17
+- **GitHub Issue:** #18
 
 **Uporabniška zgodba:**  
 Kot prijavljen uporabnik aplikacije želim, da so moji novo vneseni stroški povezani z mojim uporabniškim računom ter da vidim in upravljam izključno svoje stroške, da imam zaseben in pregleden nadzor nad svojimi financami brez vpogleda v stroške drugih uporabnikov.
@@ -389,14 +389,14 @@ Kot prijavljen uporabnik aplikacije želim, da so moji novo vneseni stroški pov
 
 | ID | Naziv | Opis |
 | :--- | :--- | :--- |
-| **T-07.1** | Backend: filtriranje stroškov, vsote in števca po `uporabnikId` | Posodobiti metode v `StrosekController`, `StrosekService` in `StrosekRepository`, da podpirajo filtriranje stroškov ter izračun skupne vsote in števila vnosov glede na `uporabnikId`. |
-| **T-07.2** | Frontend: pošiljanje `uporabnikId` in shranjevanje stroškov na prijavljenega uporabnika | V `index.html` dodati posredovanje `uporabnikId` pri nalaganju tabele, iskanju, filtriranju, vsoti in števcu ter priložiti objekt `uporabnik` ob ustvarjanju stroška. |
+| **T-08.1** | Backend: filtriranje stroškov, vsote in števca po `uporabnikId` | Posodobiti metode v `StrosekController`, `StrosekService` in `StrosekRepository`, da podpirajo filtriranje stroškov ter izračun skupne vsote in števila vnosov glede na `uporabnikId`. |
+| **T-08.2** | Frontend: pošiljanje `uporabnikId` in shranjevanje stroškov na prijavljenega uporabnika | V `index.html` dodati posredovanje `uporabnikId` pri nalaganju tabele, iskanju, filtriranju, vsoti in števcu ter priložiti objekt `uporabnik` ob ustvarjanju stroška. |
 
 ### Definition of Ready: pregled pred implementacijo
 
 | Zgodba | Jasno definirana | Sprejemni kriteriji jasni in merljivi | Ekipa razume namen | Podrobnosti implementacije zapisane |
 | :--- | :---: | :---: | :---: | :---: |
-| **US-07** | ✔ | ✔ | ✔ | ✔ |
+| **US-08** | ✔ | ✔ | ✔ | ✔ |
 
 
 
