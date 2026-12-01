@@ -292,5 +292,68 @@ Kot registriran uporabnik aplikacije se želim prijaviti s svojim uporabniškim 
 | :--- | :---: | :---: | :---: | :---: |
 | **US-06** | ✔ | ✔ | ✔ | ✔ |
 
+---
+
+## US-07: Nastavitev mesečnega limita stroškov in sprotno spremljanje porabe
+
+* **Odgovorni člam:** Kaja Bohorč
+* **GitHub issue:** #17
+* **Uporabniška zgodba:** Kot uporabnik želim nastaviti svoj mesečni limit stroškov in sproti spremljati trenutno mesečno porabo glede na ta limit, da imam nadzor nad porabo in pravočasno opazim, ko se približujem ali presegam nastavljeni znesek za tekoči mesec.
+
+---
+
+### Sprejemni kriteriji
+* **Kriterij 1: uspešna nastavitev in prikaz mesečnega limita**
+  * **Given:** Uporabnik je na glavni strani aplikacije in želi določiti mesečni limit uporabe za izbran ali tekoči mesec.
+  * **When:** Vnese veljaven pozitiven znesek mesečnega limita in potrdi nastavitev.
+  * **Then:** Sistem shrani mesečni limit, sešteje stroške v izbranem mesecu ter na zaslonu prikaže mesečni limit, porabljeni znesek v tem mesecu, preostali znesek in vizualni indikator uporabe.
+
+*  **Kriterij 2: sprotno preračunavanje ob spremembah stroškov**
+    *  **Given:** Uporabnik ima nastavljen mesečni limit za tekoči mesec in vidi trenutno mesečno porabo ter preostanek.
+    *  **When:** Uporabnik doda nov strošek z datumom v tem mesecu, uredi obstoječi strošek ali izbriše strošek iz tega meseca.
+    *  **Then:** Sistem samodejno ponovno izračuna mesečno porabo in preostanek ter takoj posodobi prikaz na zaslonu.
+
+*  **Kriterij 3: opozorilo ob prekoračitvi ali neveljavnem mesečnemu limitu**
+    *  **Given:** Uporabnik ima nastavljen mesečni limit ali vnaša vrednosti limita.
+    *  **When:** Vsota stroškov v izbranem mesecu preseže limit ali pa uporabnik vnese neveljaven znesek limita.
+    *  **Then:** Ob prekoračitvi sistem prikaže opozorilo, da je mesečni limit presežen, ob neveljavnem vnosu limita pa zavrne shranjevanje in prikaže sporočilo o napaki.
+
+---
+
+#### Podrobnosti implementacije
+* **Backend:**
+  * entiteta `MesecniLimit` (polja: `id`, `letoMesec` v obliki `YearMonth` ali niza `YYYY-MM`, `znesek` kot `BigDecimal`) in repozitoriji `MesecniLimitRepository`(Spring Data JPA);
+  * poslovna logika v `LimitService`, ki gleda na izbrani mesec (od prvega do zadnjega dni v mescu) preko `StrosekRepository` sešteje stroške v tem obdobju ter izračuna preostanek(`limit.substract(porabljeno)`) in zastavico prekoračitve;
+  * končni točki v `LimitController`: `GET/api/limit?mesec=2026-12` (pridobi mesečni limit, porabo, preostanek in status prekoračitve) ter `PUT/api/limit` (shrani ali posodobi limit za izbrani mesec).
+* Denarni zneseki se v Javi obdelujejo z `BigDecimal`, v bazi pa z ustreznim decimalnim tipom (`DECIMAL(12,2)`).
+* Neveljaven vnos limita se preveri z validacijskimi anotacijami na DTO-ju in po potrebi obdela prek `GlobalniHandlerNapak`.
+* Frontend: v `frontend/public/index.html` polje za vnos mesečnega limita, gumb za shranjevanje, prikaz mesečne porabe, preostanka in opozorila ob prekoračitvni; klic prek `fetch` API-ja, samodejno osveževanje ob dodajanju, urejanju ali brisanju stroška ter izpis besedil s `textContent`.
+* Omejitev: limit velja za celoten izbran koledarski mesec (brez delitve po posameznih kategorijah).
+
+---
+
+#### Naloge (sub-issues)
+
+| ID | Naziv | Opis |
+| :--- | :--- | :--- |
+| **T-07.1** | Backend: entiteta, repozitoriji in storitev za mesečni limit | Ustvariti `MesecniLimit` in `LimitService` za shranjevanje mesečnega limita ter sprotni izračun mesečne porabe in preostanka z `BigDecimal`. |
+| **T-07.2** | Backend: končni točki in validacija | Dodati `LimitController` s `GET/api/limit` in `PUT/api/limit`, DTO razrede ter validacijo neveljavnih zneskov limita. |
+| **T-07.3** | Frontend: vnos mesečnega limita in sprotni prikaz | V `index.html` dodati obrazec za mesečni limit, prikaz mesečne porabe, preostanka in opozorila ter povezati  `fetch` klice z osveževanjem ob spremembah stroškov. |
+
+---
+
+#### Definition of Ready: pregled pred implementacijo
+
+| Zgodba | Jasno definirana | Sprejemni kriteriji jasni in merljivi | Ekipa razume namen | Podrobnosti implementacije zapisane |
+| :---: | :---: | :---: | :---: | :---: |
+| **US-01** | ✔ | ✔ | ✔ | ✔ |
+| **US-02** | ✔ | ✔ | ✔ | ✔ |
+| **US-03** | ✔ | ✔ | ✔ | ✔ |
+| **US-04** | ✔ | ✔ | ✔ | ✔ |
+| **US-05** | ✔ | ✔ | ✔ | ✔ |
+| **US-06** | ✔ | ✔ | ✔ | ✔ |
+| **US-07** | ✔ | ✔ | ✔ | ✔ |
+
+
 
 
