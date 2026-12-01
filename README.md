@@ -51,7 +51,7 @@ Projekt je v korenskem imeniku razdeljen na dva glavna sklopa:
 2. **Kloniranje repozitorija:**
    - Prenesite projekt z ukazem `git clone https://github.com/Ana314159/Stroski.git`.
 3. **Konfiguracija baze:**
-   - V PostgreSQL ustvarite bazo podatkov ter v datoteki `backend/src/main/resources/application.properties` nastavite ustrezne podatke za povezavo (`spring.datasource.url`, uporabniško ime in geslo).
+   - V PostgreSQL ustvarite bazo ter v datoteki `backend/src/main/resources/application.properties` nastavite ustrezne podatke za povezavo (`spring.datasource.url`, uporabniško ime in geslo). 
 4. **Zagon backend aplikacije:**
    - Odprite mapo `backend`, poiščite Spring Boot zagonski razred (`StroskiApplication.java`) in poženite aplikacijo.
 5. **Zagon frontenda:**
