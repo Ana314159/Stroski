@@ -20,8 +20,9 @@ public class StrosekController {
     @GetMapping
     public List<Strosek> pridobiVseStroske(
             @RequestParam(required = false) String naziv,//ni potrebno 
-            @RequestParam(required = false) Long kategorijaId) {
-        return strosekService.vrniVseStroske(naziv, kategorijaId);
+            @RequestParam(required = false) Long kategorijaId, 
+            @RequestParam(required = false) Long uporabnikId){
+        return strosekService.vrniVseStroske(naziv, kategorijaId, uporabnikId);
     }
 
 
@@ -54,13 +55,13 @@ public class StrosekController {
     }
     //nova
     @GetMapping("/skupaj")
-    public double pridobiSkupnoVsoto() {
-        return strosekService.izracunajSkupnoVsoto();
-    }
+public double pridobiSkupnoVsoto(@RequestParam(required = false) Long uporabnikId) {
+    return strosekService.izracunajSkupnoVsoto(uporabnikId);
+}
     //nova2
     // Števec vseh vnosov
     @GetMapping("/stevilo")
-    public long pridobiSteviloStroskov() {
-        return strosekService.vrniSteviloStroskov();
-    }
+public long pridobiSteviloStroskov(@RequestParam(required = false) Long uporabnikId) {
+    return strosekService.vrniSteviloStroskov(uporabnikId);
+}
 }

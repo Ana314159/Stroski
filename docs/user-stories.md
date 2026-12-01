@@ -354,6 +354,50 @@ Kot registriran uporabnik aplikacije se želim prijaviti s svojim uporabniškim 
 | **US-06** | ✔ | ✔ | ✔ | ✔ |
 | **US-07** | ✔ | ✔ | ✔ | ✔ |
 
+## US-07: Pregled in upravljanje lastnih stroškov prijavljenega uporabnika
+
+- **Odgovorni član:** Ana Dušak
+- **Ocenjena zahtevnost naloge:** 5 story points (srednje zahtevna)
+- **GitHub Issue:** #17
+
+**Uporabniška zgodba:**  
+Kot prijavljen uporabnik aplikacije želim, da so moji novo vneseni stroški povezani z mojim uporabniškim računom ter da vidim in upravljam izključno svoje stroške, da imam zaseben in pregleden nadzor nad svojimi financami brez vpogleda v stroške drugih uporabnikov.
+
+### Sprejemni kriteriji
+
+**Kriterij 1: povezava novega stroška s prijavljenim uporabnikom**
+- **Given:** Uporabnik je prijavljen v aplikacijo (`prijavljenUporabnik` je shranjen v `localStorage`) in se nahaja na glavni strani (`index.html`).
+- **When:** Uporabnik izpolni obrazec za dodajanje stroška in klikne gumb za dodajanje.
+- **Then:** Frontend v zahtevek `POST /api/stroski` vključi objekt `uporabnik` z ID-jem prijavljenega uporabnika, backend pa strošek shrani v tabelo `strosek` s pripadajočim `uporabnik_id`.
+
+**Kriterij 2: prikaz in filtriranje izključno lastnih stroškov**
+- **Given:** V podatkovni bazi obstajajo stroški več različnih uporabnikov, uporabnik pa je prijavljen v aplikacijo.
+- **When:** Uporabnik odpre glavno stran (`index.html`), išče po nazivu ali filtrira stroške po kategoriji.
+- **Then:** Frontend v zahtevek `GET /api/stroski` doda parameter `uporabnikId`, sistem pa vrne in prikaže izključno stroške prijavljenega uporabnika.
+
+**Kriterij 3: izračun skupne vsote in števila vnosov za prijavljenega uporabnika**
+- **Given:** Uporabnik je prijavljen in ima v bazi shranjene svoje stroške.
+- **When:** Se naloži ali posodobi seznam stroškov na strani `index.html`.
+- **Then:** Klica `GET /api/stroski/skupaj?uporabnikId={id}` in `GET /api/stroski/stevilo?uporabnikId={id}` izračunata skupni znesek in število vnosov izključno za stroške prijavljenega uporabnika.
+
+### Podrobnosti implementacije
+- **Backend:** posodobljen `StrosekController` (`GET /api/stroski`, `GET /api/stroski/skupaj`, `GET /api/stroski/stevilo`) s sprejemom neobveznega parametra `@RequestParam(required = false) Long uporabnikId` ter posredovanjem v `StrosekService` in `StrosekRepository` za filtriranje po `uporabnik_id`.
+- **Baza podatkov:** tabela `strosek` v PostgreSQL, kjer tuj ključ `uporabnik_id` povezuje vsak vnos stroška z ustreznim zapisom v tabeli `uporabnik`.
+- **Frontend:** posodobljena skripta v `frontend/public/index.html`, ki prebere prijavljenega uporabnika iz `localStorage`, doda `uporabnikId` v vse poizvedbe za pridobivanje stroškov, vsote in števca ter ob oddaji obrazca priloži `uporabnik: { id }`.
+
+### Naloge (sub-issues)
+
+| ID | Naziv | Opis |
+| :--- | :--- | :--- |
+| **T-07.1** | Backend: filtriranje stroškov, vsote in števca po `uporabnikId` | Posodobiti metode v `StrosekController`, `StrosekService` in `StrosekRepository`, da podpirajo filtriranje stroškov ter izračun skupne vsote in števila vnosov glede na `uporabnikId`. |
+| **T-07.2** | Frontend: pošiljanje `uporabnikId` in shranjevanje stroškov na prijavljenega uporabnika | V `index.html` dodati posredovanje `uporabnikId` pri nalaganju tabele, iskanju, filtriranju, vsoti in števcu ter priložiti objekt `uporabnik` ob ustvarjanju stroška. |
+
+### Definition of Ready: pregled pred implementacijo
+
+| Zgodba | Jasno definirana | Sprejemni kriteriji jasni in merljivi | Ekipa razume namen | Podrobnosti implementacije zapisane |
+| :--- | :---: | :---: | :---: | :---: |
+| **US-07** | ✔ | ✔ | ✔ | ✔ |
+
 
 
 

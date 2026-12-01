@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import java.time.LocalDate;
+import com.example.stroski.model.Uporabnik;
 
 @Entity
 public class Strosek {
@@ -22,6 +23,10 @@ public class Strosek {
     @ManyToOne
     @JoinColumn(name = "kategorija_id")
     private Kategorija kategorija;
+
+    @ManyToOne
+@JoinColumn(name = "uporabnik_id")
+private Uporabnik uporabnik;
 
     public Strosek() {
     }
@@ -64,6 +69,14 @@ public class Strosek {
     public void setKategorija(Kategorija kategorija) {
         this.kategorija = kategorija;
     }
+
+    public Uporabnik getUporabnik() {
+    return uporabnik;
+}
+
+public void setUporabnik(Uporabnik uporabnik) {
+    this.uporabnik = uporabnik;
+}
 
     public LocalDate getDatum() {
         return datum;
