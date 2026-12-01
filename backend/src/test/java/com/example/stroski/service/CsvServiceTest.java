@@ -1,0 +1,238 @@
+package com.example.stroski.service;
+
+import com.example.stroski.model.Kategorija;
+import com.example.stroski.model.Strosek;
+import com.example.stroski.repository.KategorijaRepository;
+import com.example.stroski.repository.StrosekRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class CsvServiceTest {
+
+    @Mock
+    private StrosekRepository strosekRepository;
+
+    @Mock
+    private KategorijaRepository kategorijaRepository;
+
+    @Captor
+    private ArgumentCaptor<List<Strosek>> shranjeniCaptor;
+
+    private CsvService csvService;
+
+    @BeforeEach
+    void pripravi() {
+        when(kategorijaRepository.findAll())
+                .thenReturn(List.of(new Kategorija("Hrana"), new Kategorija("Prevoz")));
+        csvService = new CsvService(strosekRepository, kategorijaRepository);
+    }
+
+    private static ByteArrayInputStream vir(String vsebina) {
+        return new ByteArrayInputStream(vsebina.getBytes(StandardCharsets.UTF_8));
+    }
+
+    // ============================================================ UVOZ: uspeh
+
+    @Test
+    void uvoz_veljavneVrsticeSeShranijo() throws Exception {
+        String csv = "naziv;znesek;kategorija;datum\n"
+                + "Kava;2,50;Hrana;2026-12-01\n"
+                + "Gorivo;60.00;prevoz;1.12.2026\n";
+
+        CsvService.UvozPorocilo porocilo = csvService.uvozi(vir(csv));
+
+        assertThat(porocilo.uvozenih()).isEqualTo(2);
+        assertThat(porocilo.zavrnjenih()).isZero();
+        assertThat(porocilo.napake()).isEmpty();
+
+        verify(strosekRepository).saveAll(shranjeniCaptor.capture());
+        List<Strosek> shranjeni = shranjeniCaptor.getValue();
+        assertThat(shranjeni).hasSize(2);
+        assertThat(shranjeni.get(0).getNaziv()).isEqualTo("Kava");
+        assertThat(shranjeni.get(0).getZnesek()).isEqualTo(2.5);
+        assertThat(shranjeni.get(0).getKategorija().getNaziv()).isEqualTo("Hrana");
+        assertThat(shranjeni.get(0).getDatum()).isEqualTo(LocalDate.of(2026, 12, 1));
+        // ime kategorije se ujema ne glede na velikost črk; datum D.M.LLLL je sprejet
+        assertThat(shranjeni.get(1).getKategorija().getNaziv()).isEqualTo("Prevoz");
+        assertThat(shranjeni.get(1).getDatum()).isEqualTo(LocalDate.of(2026, 12, 1));
+    }
+
+    @Test
+    void uvoz_sprejmeVejicoKotLocilo_BomInVelikeCrkeVGlavi() throws Exception {
+        String csv = "\uFEFFNaziv,Znesek,Kategorija,Datum\nKava,\"2,50\",Hrana,2026-12-01\n";
+
+        CsvService.UvozPorocilo porocilo = csvService.uvozi(vir(csv));
+
+        assertThat(porocilo.uvozenih()).isEqualTo(1);
+        verify(strosekRepository).saveAll(shranjeniCaptor.capture());
+        assertThat(shranjeniCaptor.getValue().get(0).getZnesek()).isEqualTo(2.5);
+    }
+
+    @Test
+    void uvoz_prebereWindows1250ZSumniki() throws Exception {
+        String csv = "naziv;znesek;kategorija;datum\nČevapčiči;5,00;Hrana;2026-12-01\n";
+        byte[] bajti = csv.getBytes(Charset.forName("windows-1250"));
+
+        CsvService.UvozPorocilo porocilo = csvService.uvozi(new ByteArrayInputStream(bajti));
+
+        assertThat(porocilo.uvozenih()).isEqualTo(1);
+        verify(strosekRepository).saveAll(shranjeniCaptor.capture());
+        assertThat(shranjeniCaptor.getValue().get(0).getNaziv()).isEqualTo("Čevapčiči");
+    }
+
+    @Test
+    void uvoz_samoGlavaBrezPodatkovUvozi0() throws Exception {
+        CsvService.UvozPorocilo porocilo = csvService.uvozi(vir("naziv;znesek;kategorija;datum\n"));
+
+        assertThat(porocilo.uvozenih()).isZero();
+        assertThat(porocilo.zavrnjenih()).isZero();
+    }
+
+    @Test
+    void uvoz_preskociPrazneVrstice() throws Exception {
+        String csv = "naziv;znesek;kategorija;datum\n\nKava;2,50;Hrana;2026-12-01\n\n";
+
+        assertThat(csvService.uvozi(vir(csv)).uvozenih()).isEqualTo(1);
+    }
+
+    // ============================================================ UVOZ: napake v vrsticah
+
+    @Test
+    void uvoz_neveljavneVrsticeSePreskocijoInOpisejo() throws Exception {
+        String csv = "naziv;znesek;kategorija;datum\n"
+                + "Kava;2,50;Hrana;2026-12-01\n"      // 1: ok
+                + "Napaka;abc;Hrana;2026-12-01\n"      // 2: znesek
+                + ";5,00;Hrana;2026-12-01\n"           // 3: prazen naziv
+                + "Kino;9,00;Zabava;2026-12-01\n"      // 4: neznana kategorija
+                + "Taxi;12,00;Prevoz;31.2.2026\n"      // 5: datum ne obstaja
+                + "Pica;-4,00;Hrana;2026-12-01\n"      // 6: negativen znesek
+                + "Manjka;1,00;Hrana\n";                // 7: premalo stolpcev
+
+        CsvService.UvozPorocilo porocilo = csvService.uvozi(vir(csv));
+
+        assertThat(porocilo.uvozenih()).isEqualTo(1);
+        assertThat(porocilo.zavrnjenih()).isEqualTo(6);
+        assertThat(porocilo.napake()).hasSize(6);
+        assertThat(porocilo.napake().get(0)).startsWith("Vrstica 2:").contains("abc");
+        assertThat(porocilo.napake().get(1)).startsWith("Vrstica 3:").contains("naziv");
+        assertThat(porocilo.napake().get(2)).startsWith("Vrstica 4:").contains("Zabava");
+        assertThat(porocilo.napake().get(3)).startsWith("Vrstica 5:").contains("datum");
+        assertThat(porocilo.napake().get(4)).startsWith("Vrstica 6:").contains("pozitiven");
+        assertThat(porocilo.napake().get(5)).startsWith("Vrstica 7:").contains("stolpcev");
+
+        verify(strosekRepository).saveAll(shranjeniCaptor.capture());
+        assertThat(shranjeniCaptor.getValue()).hasSize(1);
+    }
+
+    @Test
+    void uvoz_predolgNazivJeZavrnjen() throws Exception {
+        String csv = "naziv;znesek;kategorija;datum\n" + "x".repeat(256) + ";1,00;Hrana;2026-12-01\n";
+
+        CsvService.UvozPorocilo porocilo = csvService.uvozi(vir(csv));
+
+        assertThat(porocilo.uvozenih()).isZero();
+        assertThat(porocilo.napake().get(0)).contains("predolg");
+    }
+
+    @Test
+    void uvoz_porociloOmejiSteviloNapakNa50_vendarStejeVse() throws Exception {
+        StringBuilder csv = new StringBuilder("naziv;znesek;kategorija;datum\n");
+        for (int i = 0; i < 80; i++) {
+            csv.append("Napaka;abc;Hrana;2026-12-01\n");
+        }
+
+        CsvService.UvozPorocilo porocilo = csvService.uvozi(vir(csv.toString()));
+
+        assertThat(porocilo.zavrnjenih()).isEqualTo(80);
+        assertThat(porocilo.napake()).hasSize(50);
+    }
+
+    // ============================================================ UVOZ: napake v datoteki (nič se ne shrani)
+
+    @Test
+    void uvoz_praznaDatotekaVrzeIzjemo() {
+        assertThatThrownBy(() -> csvService.uvozi(vir("   \n")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("prazna");
+        verify(strosekRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void uvoz_manjkajociStolpecVrzeIzjemoInNicNeShrani() {
+        String csv = "naziv;znesek;datum\nKava;2,50;2026-12-01\n";
+
+        assertThatThrownBy(() -> csvService.uvozi(vir(csv)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("kategorija");
+        verify(strosekRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void uvoz_prevecVrsticVrzeIzjemoInNicNeShrani() {
+        StringBuilder csv = new StringBuilder("naziv;znesek;kategorija;datum\n");
+        for (int i = 0; i < 5001; i++) {
+            csv.append("Kava;2,50;Hrana;2026-12-01\n");
+        }
+
+        assertThatThrownBy(() -> csvService.uvozi(vir(csv.toString())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("5000");
+        verify(strosekRepository, never()).saveAll(anyList());
+    }
+
+    // ============================================================ razčlenjevanje zneska in datuma
+
+    @Test
+    void znesek_podprtiZapisi() {
+        assertThat(CsvService.parsirajZnesek("12.50")).isEqualTo(12.5);
+        assertThat(CsvService.parsirajZnesek("12,50")).isEqualTo(12.5);
+        assertThat(CsvService.parsirajZnesek("1.234,50")).isEqualTo(1234.5);
+        assertThat(CsvService.parsirajZnesek(" 7 ")).isEqualTo(7.0);
+        assertThat(CsvService.parsirajZnesek("1,006")).isEqualTo(1.01); // zaokrožitev na 2 decimalki
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "abc", "0", "-5", "NaN", "Infinity", "1000000001", "12,5,3"})
+    void znesek_neveljavniZapisiVrzejoIzjemo(String vnos) {
+        assertThatThrownBy(() -> CsvService.parsirajZnesek(vnos))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void datum_podprtiZapisi() {
+        assertThat(CsvService.parsirajDatum("2026-12-01")).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(CsvService.parsirajDatum("1.12.2026")).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(CsvService.parsirajDatum("01.12.2026")).isEqualTo(LocalDate.of(2026, 12, 1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "danes", "2026-13-01", "31.2.2026", "2026/12/01", "12.2026"})
+    void datum_neveljavniZapisiVrzejoIzjemo(String vnos) {
+        assertThatThrownBy(() -> CsvService.parsirajDatum(vnos))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+}
