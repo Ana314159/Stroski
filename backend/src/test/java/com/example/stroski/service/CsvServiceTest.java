@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.io.ByteArrayInputStream;
+import java.io.StringWriter;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -53,6 +54,61 @@ class CsvServiceTest {
 
     private static ByteArrayInputStream vir(String vsebina) {
         return new ByteArrayInputStream(vsebina.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static Strosek strosek(String naziv, double znesek, String kategorija, LocalDate datum) {
+        return new Strosek(naziv, znesek, kategorija == null ? null : new Kategorija(kategorija), datum);
+    }
+
+    // ============================================================ IZVOZ
+
+    @Test
+    void izvoz_zapiseBomGlavoInVrsticoZDecimalnoVejico() throws Exception {
+        StringWriter out = new StringWriter();
+
+        csvService.izvozi(List.of(strosek("Kava", 2.5, "Hrana", LocalDate.of(2026, 12, 1))), out);
+
+        assertThat(out.toString())
+                .startsWith("\uFEFF")
+                .contains("naziv;znesek;kategorija;datum\r\n")
+                .contains("Kava;2,50;Hrana;2026-12-01\r\n");
+    }
+
+    @Test
+    void izvoz_praznSeznamVrneSamoGlavo() throws Exception {
+        StringWriter out = new StringWriter();
+
+        csvService.izvozi(List.of(), out);
+
+        assertThat(out.toString()).isEqualTo("\uFEFFnaziv;znesek;kategorija;datum\r\n");
+    }
+
+    @Test
+    void izvoz_nazivSPodpicjemJeVNavednicah() throws Exception {
+        StringWriter out = new StringWriter();
+
+        csvService.izvozi(List.of(strosek("Kosilo; pijača", 8.0, "Hrana", LocalDate.of(2026, 12, 1))), out);
+
+        assertThat(out.toString()).contains("\"Kosilo; pijača\";8,00;Hrana;2026-12-01");
+    }
+
+    @Test
+    void izvoz_zavarujeCeliceKiBiPostaleFormula() throws Exception {
+        StringWriter out = new StringWriter();
+
+        csvService.izvozi(List.of(strosek("=HYPERLINK(\"x\")", 1.0, "Hrana", LocalDate.of(2026, 12, 1))), out);
+
+        assertThat(out.toString()).contains("'=HYPERLINK");
+        assertThat(out.toString()).doesNotContain(";=HYPERLINK").doesNotContain("\r\n=HYPERLINK");
+    }
+
+    @Test
+    void izvoz_strosekBrezKategorijeInDatumaDaPraznaPolja() throws Exception {
+        StringWriter out = new StringWriter();
+
+        csvService.izvozi(List.of(strosek("Brez", 3.0, null, null)), out);
+
+        assertThat(out.toString()).contains("Brez;3,00;;\r\n");
     }
 
     // ============================================================ UVOZ: uspeh

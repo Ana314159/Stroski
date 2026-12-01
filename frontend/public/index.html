@@ -52,13 +52,14 @@
         <button type="button" onclick="pocistiFiltre()">Počisti filtre</button>
     </div>
 
-    <!-- Uvoz CSV -->
+    <!-- Uvoz / izvoz CSV -->
     <div class="filter-box">
-        <strong>Uvoz CSV:</strong><br><br>
-        <input type="file" id="csvDatoteka" accept=".csv,text/csv">
+        <strong>Uvoz / izvoz CSV:</strong><br><br>
+        <button type="button" onclick="izvoziCsv()">Izvozi CSV</button>
+        <input type="file" id="csvDatoteka" accept=".csv,text/csv" style="margin-left:20px;">
         <button type="button" onclick="uvoziCsv()">Uvozi CSV</button>
         <div id="csvPorocilo" style="margin-top:10px;"></div>
-        <small>Format: <code>naziv;znesek;kategorija;datum</code> (datum LLLL-MM-DD ali D.M.LLLL).</small>
+        <small>Format: <code>naziv;znesek;kategorija;datum</code> (datum LLLL-MM-DD ali D.M.LLLL). Izvoz upošteva trenutno filtriranje.</small>
     </div>
 
     <table>
@@ -232,6 +233,34 @@
         async function izbrisiStrosak(id) {
             await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
             pocistiFiltre();
+        }
+
+        // Izvoz trenutnega pogleda (z enakimi filtri kot seznam) v CSV
+        async function izvoziCsv() {
+            const naziv = document.getElementById('iskanjeNaziv').value;
+            const kategorijaId = document.getElementById('filterKategorija').value;
+            const params = new URLSearchParams();
+            if (naziv.trim() !== '') {
+                params.set('naziv', naziv);
+            } else if (kategorijaId !== '') {
+                params.set('kategorijaId', kategorijaId);
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/izvoz?${params}`);
+                if (!res.ok) {
+                    prikaziCsvPorocilo('Izvoz ni uspel.', true);
+                    return;
+                }
+                const blob = await res.blob();
+                const povezava = document.createElement('a');
+                povezava.href = URL.createObjectURL(blob);
+                povezava.download = 'stroski.csv';
+                povezava.click();
+                URL.revokeObjectURL(povezava.href);
+            } catch (err) {
+                prikaziCsvPorocilo('Napaka pri povezavi s strežnikom.', true);
+            }
         }
 
         // Uvoz stroškov iz CSV datoteke

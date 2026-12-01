@@ -6,6 +6,7 @@ import com.example.stroski.repository.KategorijaRepository;
 import com.example.stroski.repository.StrosekRepository;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.csv.CSVRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
+import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -46,6 +48,43 @@ public class CsvService {
     public CsvService(StrosekRepository strosekRepository, KategorijaRepository kategorijaRepository) {
         this.strosekRepository = strosekRepository;
         this.kategorijaRepository = kategorijaRepository;
+    }
+
+    // ------------------------------------------------------------------ IZVOZ
+
+    /**
+     * Zapiše stroške v CSV: ločilo ';', decimalna vejica, UTF-8 z BOM,
+     * da se datoteka v slovenskem Excelu odpre pravilno (šumniki, številke).
+     */
+    public void izvozi(List<Strosek> stroski, Writer out) throws IOException {
+        out.write('\uFEFF');
+        CSVFormat format = CSVFormat.DEFAULT.builder()
+                .setDelimiter(';')
+                .setRecordSeparator("\r\n")
+                .setHeader(GLAVA)
+                .build();
+        try (CSVPrinter printer = new CSVPrinter(out, format)) {
+            for (Strosek s : stroski) {
+                printer.printRecord(
+                        zavaruj(s.getNaziv()),
+                        s.getZnesek() == null ? "" : String.format(Locale.GERMANY, "%.2f", s.getZnesek()),
+                        s.getKategorija() == null ? "" : zavaruj(s.getKategorija().getNaziv()),
+                        s.getDatum() == null ? "" : s.getDatum().toString());
+            }
+            printer.flush();
+        }
+    }
+
+    /** Zaščita pred CSV/formula injection: celice, ki bi jih Excel razumel kot formulo, dobijo predpono '. */
+    private static String zavaruj(String vrednost) {
+        if (vrednost == null || vrednost.isEmpty()) {
+            return "";
+        }
+        char c = vrednost.charAt(0);
+        if (c == '=' || c == '+' || c == '-' || c == '@' || c == '\t' || c == '\r') {
+            return "'" + vrednost;
+        }
+        return vrednost;
     }
 
     // ------------------------------------------------------------------ UVOZ

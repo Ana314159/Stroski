@@ -1,6 +1,8 @@
 package com.example.stroski.controller;
 
+import com.example.stroski.model.Strosek;
 import com.example.stroski.service.CsvService;
+import com.example.stroski.service.StrosekService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -10,15 +12,21 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,10 +39,53 @@ class CsvControllerTest {
     @MockBean
     private CsvService csvService;
 
+    @MockBean
+    private StrosekService strosekService;
+
     private static MockMultipartFile csvDatoteka(String vsebina) {
         return new MockMultipartFile("datoteka", "stroski.csv", "text/csv",
                 vsebina.getBytes(StandardCharsets.UTF_8));
     }
+
+    // ---------------------------------------------------------------- izvoz
+
+    @Test
+    void izvoz_vrneCsvKotPriponko() throws Exception {
+        when(strosekService.vrniVseStroske(null, null)).thenReturn(List.of(new Strosek()));
+        doAnswer(inv -> {
+            Writer pisalec = inv.getArgument(1);
+            pisalec.write("naziv;znesek;kategorija;datum\r\nKava;2,50;Hrana;2026-12-01\r\n");
+            return null;
+        }).when(csvService).izvozi(anyList(), any(Writer.class));
+
+        mockMvc.perform(get("/api/stroski/izvoz"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("stroski.csv")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Kava;2,50;Hrana;2026-12-01")));
+    }
+
+    @Test
+    void izvoz_posljeFiltreNaStrosekService() throws Exception {
+        when(strosekService.vrniVseStroske("kava", null)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/stroski/izvoz").param("naziv", "kava"))
+                .andExpect(status().isOk());
+
+        verify(strosekService).vrniVseStroske("kava", null);
+    }
+
+    @Test
+    void izvoz_posljeFilterKategorije() throws Exception {
+        when(strosekService.vrniVseStroske(null, 2L)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/stroski/izvoz").param("kategorijaId", "2"))
+                .andExpect(status().isOk());
+
+        verify(strosekService).vrniVseStroske(null, 2L);
+    }
+
+    // ---------------------------------------------------------------- uvoz
 
     @Test
     void uvoz_uspehVrnePorocilo() throws Exception {
