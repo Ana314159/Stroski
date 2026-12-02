@@ -190,4 +190,6 @@ Preverja veljaven vnos, ob izjemi vrne napako
 ### **Kategorija**
 Izbira kategorije stroška ob filtriranju
 
+## 11. Uporabniške zgodbe v2
+Uporabniške zgodbe s sprejemnimi kriteriji, podrobnostmi implementacije in nalogami so zapisane v datoteki [docs/user-stories_v2.md](docs/user-stories_v2.md).
 
