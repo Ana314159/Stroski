@@ -86,9 +86,21 @@ public class CsvService {
         if (vrednost == null || vrednost.isEmpty()) {
             return "";
         }
-        char c = vrednost.charAt(0);
-        if (c == '=' || c == '+' || c == '-' || c == '@' || c == '\t' || c == '\r') {
+        if (jeZacetekFormule(vrednost.charAt(0))) {
             return "'" + vrednost;
+        }
+        return vrednost;
+    }
+
+    /** Znaki, s katerimi se začne celica, ki bi jo Excel razumel kot formulo. */
+    private static boolean jeZacetekFormule(char c) {
+        return c == '=' || c == '+' || c == '-' || c == '@' || c == '\t' || c == '\r';
+    }
+
+    /** Obratna operacija od {@link #zavaruj}: odstrani predpono ', ki jo je dodal izvoz, da je izvoz+uvoz brez izgube. */
+    static String odzavaruj(String vrednost) {
+        if (vrednost.length() > 1 && vrednost.charAt(0) == '\'' && jeZacetekFormule(vrednost.charAt(1))) {
+            return vrednost.substring(1);
         }
         return vrednost;
     }
@@ -181,7 +193,7 @@ public class CsvService {
             throw new IllegalArgumentException("število stolpcev se ne ujema z glavo.");
         }
 
-        String naziv = zapis.get("naziv");
+        String naziv = odzavaruj(zapis.get("naziv"));
         if (naziv.isBlank()) {
             throw new IllegalArgumentException("naziv je prazen.");
         }

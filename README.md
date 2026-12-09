@@ -193,3 +193,13 @@ Izbira kategorije stroška ob filtriranju
 ## 11. Uporabniške zgodbe v2
 Uporabniške zgodbe s sprejemnimi kriteriji, podrobnostmi implementacije in nalogami so zapisane v datoteki [docs/user-stories_v2.md](docs/user-stories_v2.md).
 
+
+## 12. Unit testiranje
+Dodana je mapa [`testiranje/`](testiranje/) s poročilom o testiranju ([porocilo_testiranja.md](testiranje/porocilo_testiranja.md)): opis testov, odgovornosti članov in analiza uspešnosti.
+
+Unit testi zaledja so v `backend/src/test/java/com/example/stroski/`:
+- `service/UporabnikTest`, `controller/AuthControllerTest` – registracija,
+- `service/UporabnikServiceTest` - prijava
+- `service/LimitServiceTest` – mesečni limit.
+
+Zagon: `cd backend && ./mvnw test`
