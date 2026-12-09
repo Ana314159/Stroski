@@ -19,6 +19,9 @@
     <h1>Spremljanje stroškov</h1>
     <p><a href="prijava.html">Prijava</a> |<a href="registracija.html">Registracija</a></p>
 
+        <div id="statusPrijave" style="margin-bottom: 10px; font-weight: bold;"></div>
+    <button type="button" id="odjavaBtn" style="display:none; margin-bottom: 15px;" onclick="odjaviSe()">Odjavi se</button>
+
     <section class="limit-box" aria-labelledby="limitNaslov">
         <h2 id="limitNaslov">Mesečni limit</h2>
         <form id="limitForm">
@@ -33,9 +36,6 @@
         <p id="limitOpozorilo" class="limit-alert" role="alert"></p>
         <p id="limitNapaka" role="alert"></p>
     </section>
-
-    <div id="statusPrijave" style="margin-bottom: 10px; font-weight: bold;"></div>
-    <button type="button" id="odjavaBtn" style="display:none; margin-bottom: 15px;" onclick="odjaviSe()">Odjavi se</button>
 
     <h2 id="obrazecNaslov">Dodaj nov strošek</h2>
     <form id="strosekForm">
@@ -92,6 +92,11 @@
         const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
         const LIMIT_URL = 'http://localhost:8080/api/limit';
 
+        function danesKotDatum() {
+            const danes = new Date();
+            return `${danes.getFullYear()}-${String(danes.getMonth() + 1).padStart(2, '0')}-${String(danes.getDate()).padStart(2, '0')}`;
+        }
+
         const formatZneska = znesek => `${Number(znesek).toFixed(2)} €`;
         async function naloziLimit() {
             const mesec = document.getElementById('limitMesec').value;
@@ -120,6 +125,7 @@
 
         const zdaj = new Date();
         document.getElementById('limitMesec').value = `${zdaj.getFullYear()}-${String(zdaj.getMonth() + 1).padStart(2, '0')}`;
+        document.getElementById('datum').value = danesKotDatum();
         document.getElementById('limitMesec').addEventListener('change', naloziLimit);
         document.getElementById('limitForm').addEventListener('submit', async e => {
             e.preventDefault();
@@ -248,10 +254,10 @@
         }
 
         // Počisti vsa polja za filtriranje
-        function pocistiFiltre() {
+        async function pocistiFiltre() {
             document.getElementById('iskanjeNaziv').value = '';
             document.getElementById('filterKategorija').value = '';
-            naloziStroske();
+            await naloziStroske();
         }
 
         // Dodajanje ali Posodabljanje stroška
@@ -268,25 +274,31 @@
                 novStrosak.uporabnik = { id: prijavljenUporabnik.id };
                 }
 
+            try {
+            let res;
             if (id) {
                 // Če ID obstaja, izvedemo PUT (UREJANJE)
-                await fetch(`${API_URL}/${id}`, {
+                res = await fetch(`${API_URL}/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(novStrosak)
                 });
             } else {
                 // Če ID ne obstaja, izvedemo POST (DODAJANJE)
-                await fetch(API_URL, {
+                res = await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(novStrosak)
                 });
             }
+            if (!res.ok) throw new Error('Stroška ni bilo mogoče shraniti. Preveri vnos in povezavo z backendom.');
 
             ponastaviObrazec();
-            pocistiFiltre();
+            await pocistiFiltre();
             await naloziLimit();
+            } catch (err) {
+                document.getElementById('limitNapaka').textContent = err.message;
+            }
         });
 
         // Napolni obrazec s podatki izbranega stroška za urejanje
@@ -305,15 +317,21 @@
         function ponastaviObrazec() {
             document.getElementById('strosekId').value = '';
             document.getElementById('strosekForm').reset();
+            document.getElementById('datum').value = danesKotDatum();
             document.getElementById('obrazecNaslov').innerText = 'Dodaj nov strošek';
             document.getElementById('submitBtn').innerText = 'Dodaj strošek';
             document.getElementById('prekliciBtn').style.display = 'none';
         }
 
         async function izbrisiStrosak(id) {
-            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
-            pocistiFiltre();
-            await naloziLimit();
+            try {
+                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Stroška ni bilo mogoče izbrisati.');
+                await pocistiFiltre();
+                await naloziLimit();
+            } catch (err) {
+                document.getElementById('limitNapaka').textContent = err.message;
+            }
         }
 
         // Zagon ob nalaganju strani
