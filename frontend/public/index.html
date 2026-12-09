@@ -337,7 +337,11 @@
                 const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
                 if (!res.ok) throw new Error('Stroška ni bilo mogoče izbrisati.');
                 await pocistiFiltre();
+            } catch (err){
+                console.error(err);
+                throw err;
             }
+        }
 
         // ID prijavljenega uporabnika (prijava.html ga ob prijavi shrani v localStorage)
         function pridobiUporabnikId() {
@@ -429,6 +433,7 @@
 
         // textContent (ne innerHTML), ker sporočilo vsebuje podatke iz datoteke
         function prikaziCsvPorocilo(besedilo, jeNapaka) {
+            try{
             const polje = document.getElementById('csvPorocilo');
             polje.textContent = besedilo;
             polje.style.whiteSpace = 'pre-line';
