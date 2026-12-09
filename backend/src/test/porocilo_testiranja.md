@@ -32,3 +32,25 @@ Za testiranje zaledja aplikacije za spremljanje stroškov smo uporabili JUnit 5 
 * **Rezultat izvajanja:** Testi se zaženejo z ukazom `mvn test`. Vsi končni unit testi uspešno zagnani.
 * **Opomba :**
   * *[Pri zagonu na Java 25 je bilo potrebno za Mockito/Byte Buddy uporabiti zastavico `-Dnet.bytebuddy.experimental=true`.]*
+
+
+  ### Funkcionalnost: Prijava uporabnika (`UporabnikServiceTest`)
+- **Uspešna prijava z uporabniškim imenom (`prijavi_veljavnoUporabniskoIme_vrneUporabnika`)**
+  - *Kaj preizkuša:* Pozitiven scenarij prijave z veljavnim uporabniškim imenom (vključno z odvečnimi presledki na začetku in koncu) ter pravilnim geslom.
+  - *Zakaj je pomemben:* Zagotavlja, da sistem pravilno obreže odvečne presledke, poišče uporabnika ne glede na velikost črk in vrne ustreznega prijavljenega uporabnika.
+- **Uspešna prijava z e-poštnim naslovom (`prijavi_veljavenEmail_vrneUporabnika`)**
+  - *Kaj preizkuša:* Pozitiven scenarij prijave z e-poštnim naslovom (vključno z velikimi črkami in presledki) ter ujemajočim se geslom.
+  - *Zakaj je pomemben:* Preverja, da vnos z znakom `@` pravilno preusmeri iskanje na e-poštni naslov (`findByEmailIgnoreCase`) in normalizira zapis na male črke.
+- **Zavrnitev prijave ob neobstoječem uporabniškem imenu (`prijavi_neobstojecUporabnik_vrze401Unauthorized`)**
+  - *Kaj preizkuša:* Negativen scenarij poskusa prijave z uporabniškim imenom, ki ne obstaja v bazi, pri čemer se pričakuje izjema `ResponseStatusException` s statusom `401 UNAUTHORIZED` brez preverjanja gesla.
+  - *Zakaj je pomemben:* Preprečuje nepooblaščen dostop in zagotavlja enotno obravnavo neveljavnih prijavnih podatkov.
+- **Zavrnitev prijave ob neobstoječem e-poštnem naslovu (`prijavi_neobstojecEmail_vrze401Unauthorized`)**
+  - *Kaj preizkuša:* Negativen scenarij prijave z e-naslovom, ki v podatkovni bazi ni najden, pri čemer storitev vrne status `401 UNAUTHORIZED`.
+  - *Zakaj je pomemben:* Zagotavlja varno zavrnitev prijave brez razkrivanja podrobnosti o tem, ali uporabniški račun obstaja.
+- **Zavrnitev prijave ob napačnem geslu (`prijavi_napacnoGeslo_vrze401Unauthorized`)**
+  - *Kaj preizkuša:* Negativen scenarij prijave obstoječega uporabnika z napačnim geslom, kjer `PasswordEncoder.matches` vrne `false` in se sproži izjema s statusom `401 UNAUTHORIZED`.
+  - *Zakaj je pomemben:* Varuje uporabniške račune in potrjuje, da se prijava zavrne vedno, kadar se geslo ne ujema z zgoščeno vrednostjo.
+
+  | Ana Dušak | Razvoj in izvedba testov za prijavo uporabnika (`UporabnikServiceTest` – 5 testov: `prijavi_veljavnoUporabniskoIme_vrneUporabnika`, `prijavi_veljavenEmail_vrneUporabnika`, `prijavi_neobstojecUporabnik_vrze401Unauthorized`, `prijavi_neobstojecEmail_vrze401Unauthorized`, `prijavi_napacnoGeslo_vrze401Unauthorized`) |
+
+  - Vsi enotni testi v `UporabnikServiceTest` (5/5) so uspešno prestali brez odkritih napak v poslovni logiki prijave.
