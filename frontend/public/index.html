@@ -16,6 +16,24 @@
     <h1>Spremljanje stroškov</h1>
     <p><a href="prijava.html">Prijava</a> |<a href="registracija.html">Registracija</a></p>
 
+        <div id="statusPrijave" style="margin-bottom: 10px; font-weight: bold;"></div>
+    <button type="button" id="odjavaBtn" style="display:none; margin-bottom: 15px;" onclick="odjaviSe()">Odjavi se</button>
+
+    <section class="limit-box" aria-labelledby="limitNaslov">
+        <h2 id="limitNaslov">Mesečni limit</h2>
+        <form id="limitForm">
+            <label for="limitMesec">Mesec:</label>
+            <input type="month" id="limitMesec" required>
+            <label for="limitZnesek">Limit (€):</label>
+            <input type="number" id="limitZnesek" min="0.01" step="0.01" required>
+            <button type="submit">Shrani limit</button>
+        </form>
+        <p id="limitStanje" aria-live="polite">Nalaganje mesečnega limita …</p>
+        <progress id="limitIndikator" max="100" value="0" aria-label="Delež porabljenega limita"></progress>
+        <p id="limitOpozorilo" class="limit-alert" role="alert"></p>
+        <p id="limitNapaka" role="alert"></p>
+    </section>
+
     <h2 id="obrazecNaslov">Dodaj nov strošek</h2>
     <form id="strosekForm">
         <!-- SKRITO POLJE ZA ID (potrebno pri urejanju) -->
@@ -79,6 +97,82 @@
     <script>
         const API_URL = 'http://localhost:8080/api/stroski';
         const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
+        const LIMIT_URL = 'http://localhost:8080/api/limit';
+
+        function danesKotDatum() {
+            const danes = new Date();
+            return `${danes.getFullYear()}-${String(danes.getMonth() + 1).padStart(2, '0')}-${String(danes.getDate()).padStart(2, '0')}`;
+        }
+
+        const formatZneska = znesek => `${Number(znesek).toFixed(2)} €`;
+        async function naloziLimit() {
+            const mesec = document.getElementById('limitMesec').value;
+            if (!mesec) return;
+            const napaka = document.getElementById('limitNapaka');
+            napaka.textContent = '';
+            try {
+                const res = await fetch(`${LIMIT_URL}?mesec=${encodeURIComponent(mesec)}`);
+                if (!res.ok) throw new Error('Podatkov o mesečnem limitu ni bilo mogoče naložiti.');
+                const podatek = await res.json();
+                const stanje = document.getElementById('limitStanje');
+                const opozorilo = document.getElementById('limitOpozorilo');
+                const indikator = document.getElementById('limitIndikator');
+                if (podatek.limit === null) {
+                    stanje.textContent = `Za ${podatek.letoMesec} limit še ni nastavljen. Porabljeno: ${formatZneska(podatek.porabljeno)}.`;
+                    indikator.value = 0;
+                    opozorilo.textContent = '';
+                    return;
+                }
+                document.getElementById('limitZnesek').value = podatek.limit;
+                stanje.textContent = `Limit: ${formatZneska(podatek.limit)} · Porabljeno: ${formatZneska(podatek.porabljeno)} · Preostanek: ${formatZneska(podatek.preostanek)}`;
+                indikator.value = Math.min(100, Number(podatek.porabljeno) / Number(podatek.limit) * 100);
+                opozorilo.textContent = podatek.prekoracen ? `Mesečni limit je presežen za ${formatZneska(Math.abs(podatek.preostanek))}.` : '';
+            } catch (err) { napaka.textContent = err.message; }
+        }
+
+        const zdaj = new Date();
+        document.getElementById('limitMesec').value = `${zdaj.getFullYear()}-${String(zdaj.getMonth() + 1).padStart(2, '0')}`;
+        document.getElementById('datum').value = danesKotDatum();
+        document.getElementById('limitMesec').addEventListener('change', naloziLimit);
+        document.getElementById('limitForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const napaka = document.getElementById('limitNapaka');
+            napaka.textContent = '';
+            const znesek = document.getElementById('limitZnesek').value;
+            if (!znesek || Number(znesek) <= 0) { napaka.textContent = 'Limit mora biti veljaven znesek, večji od 0.'; return; }
+            try {
+                const res = await fetch(LIMIT_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letoMesec: document.getElementById('limitMesec').value, znesek }) });
+                const odgovor = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(odgovor.sporocilo || odgovor.message || odgovor.error || 'Limita ni bilo mogoče shraniti. Preverite vneseni znesek.');
+                await naloziLimit();
+            } catch (err) { napaka.textContent = err.message; }
+        });
+
+        const prijavljenUporabnik = JSON.parse(localStorage.getItem('prijavljenUporabnik') || 'null');
+
+        function dodajUporabnikaVUrl(url) {
+            if (!prijavljenUporabnik || !prijavljenUporabnik.id) return url;
+            const locitelj = url.includes('?') ? '&' : '?';
+            return `${url}${locitelj}uporabnikId=${encodeURIComponent(prijavljenUporabnik.id)}`;
+        }
+
+        function posodobiPrikazPrijave() {
+            const statusEl = document.getElementById('statusPrijave');
+            const odjavaEl = document.getElementById('odjavaBtn');
+
+            if (prijavljenUporabnik && prijavljenUporabnik.uporabniskoIme) {
+                statusEl.innerText = `Prijavljen kot: ${prijavljenUporabnik.uporabniskoIme}`;
+                odjavaEl.style.display = 'inline-block';
+            } else {
+                statusEl.innerText = 'Nisi prijavljen (prikazani so vsi stroški).';
+                odjavaEl.style.display = 'none';
+            }
+        }
+
+        function odjaviSe() {
+            localStorage.removeItem('prijavljenUporabnik');
+            window.location.reload();
+        }
 
         // Nalaganje kategorij v oba padajoča menija
         async function naloziKategorije() {
@@ -172,10 +266,10 @@
         }
 
         // Počisti vsa polja za filtriranje
-        function pocistiFiltre() {
+        async function pocistiFiltre() {
             document.getElementById('iskanjeNaziv').value = '';
             document.getElementById('filterKategorija').value = '';
-            naloziStroske();
+            await naloziStroske();
         }
 
         // Dodajanje ali Posodabljanje stroška
@@ -189,24 +283,31 @@
                 datum: document.getElementById('datum').value
             };
 
+            try {
+            let res;
             if (id) {
                 // Če ID obstaja, izvedemo PUT (UREJANJE)
-                await fetch(`${API_URL}/${id}`, {
+                res = await fetch(`${API_URL}/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(novStrosak)
                 });
             } else {
                 // Če ID ne obstaja, izvedemo POST (DODAJANJE)
-                await fetch(API_URL, {
+                res = await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(novStrosak)
                 });
             }
+            if (!res.ok) throw new Error('Stroška ni bilo mogoče shraniti. Preveri vnos in povezavo z backendom.');
 
             ponastaviObrazec();
-            pocistiFiltre();
+            await pocistiFiltre();
+            await naloziLimit();
+            } catch (err) {
+                document.getElementById('limitNapaka').textContent = err.message;
+            }
         });
 
         // Napolni obrazec s podatki izbranega stroška za urejanje
@@ -225,14 +326,21 @@
         function ponastaviObrazec() {
             document.getElementById('strosekId').value = '';
             document.getElementById('strosekForm').reset();
+            document.getElementById('datum').value = danesKotDatum();
             document.getElementById('obrazecNaslov').innerText = 'Dodaj nov strošek';
             document.getElementById('submitBtn').innerText = 'Dodaj strošek';
             document.getElementById('prekliciBtn').style.display = 'none';
         }
 
         async function izbrisiStrosak(id) {
-            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
-            pocistiFiltre();
+            try {
+                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Stroška ni bilo mogoče izbrisati.');
+                await pocistiFiltre();
+            } catch (err){
+                console.error(err);
+                throw err;
+            }
         }
 
         // ID prijavljenega uporabnika (prijava.html ga ob prijavi shrani v localStorage)
@@ -325,10 +433,14 @@
 
         // textContent (ne innerHTML), ker sporočilo vsebuje podatke iz datoteke
         function prikaziCsvPorocilo(besedilo, jeNapaka) {
+            try{
             const polje = document.getElementById('csvPorocilo');
             polje.textContent = besedilo;
             polje.style.whiteSpace = 'pre-line';
             polje.style.color = jeNapaka ? '#b00020' : '#1b6e1b';
+            } catch (err) {
+                document.getElementById('limitNapaka').textContent = err.message;
+            }
         }
 
         // Zagon ob nalaganju strani

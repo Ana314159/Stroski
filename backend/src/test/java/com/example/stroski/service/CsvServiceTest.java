@@ -30,7 +30,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,7 +52,7 @@ class CsvServiceTest {
 
     private static final Long UPORABNIK_ID = 1L;
 
-    private final Uporabnik uporabnik = mock(Uporabnik.class);
+    private final Uporabnik uporabnik = new Uporabnik();
 
     private CsvService csvService;
 
