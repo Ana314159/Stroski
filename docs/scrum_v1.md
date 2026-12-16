@@ -38,28 +38,28 @@ Lestvica: 1 = sploh se ne strinjam, 2 = ne strinjam se, 3 = niti se strinjam nit
  
 | Kriterij | Jakob | Ana | Kaja | Končna ocena | Utemeljitev |
 |---|---|---|---|---|---|
-| I1.1 Standardized Document Structure | | | | | |
-| I1.2 Stable, Unique Requirement Identifiers | | | | | |
-| I1.3 Explicit Template Declaration & Enforcement | | | | | |
-| I2.1 Standardized Terminology & Concept Definitions | | | | | |
-| I2.2 Uniform Identifiers & Notation | | | | | |
-| I2.3 Cross-Artifact Alignment & Traceability | | | | | |
-| I2.4 Consistent Organizational Structure | | | | | |
-| I3.1 Structured Document Organization | | | | | |
-| I3.2 Cross-Document Context & Navigation | | | | | |
-| I3.3 Comprehension Support | | | | | |
+| I1.1 Standardized Document Structure | | |5| | |
+| I1.2 Stable, Unique Requirement Identifiers | | |3| | |
+| I1.3 Explicit Template Declaration & Enforcement | | |4| | |
+| I2.1 Standardized Terminology & Concept Definitions | | |2| | |
+| I2.2 Uniform Identifiers & Notation | | |4| | |
+| I2.3 Cross-Artifact Alignment & Traceability | | |4| | |
+| I2.4 Consistent Organizational Structure | | |5| | |
+| I3.1 Structured Document Organization | | |5| | |
+| I3.2 Cross-Document Context & Navigation | | |2| | |
+| I3.3 Comprehension Support | | |5| | |
  
 ### Compartmentalized (C)
  
 | Kriterij | Jakob | Ana | Kaja | Končna ocena | Utemeljitev |
 |---|---|---|---|---|---|
-| C1.1 Behavioral Product Specification | | | | | |
+| C1.1 Behavioral Product Specification | | |5| | |
 | C1.2 Separation of Product & Project Concerns | | | | | |
-| C1.3 Traceable Transition to Implementation | | | | | |
-| C2.1 Technical Context & Implementation Foundations | | | | | |
-| C2.2 Implementation Planning & Task Organization | | | | | |
-| C2.3 Requirements-to-Implementation Traceability | | | | | |
-| C2.4 Implementation Data Models & Evolution Planning | | | | | |
+| C1.3 Traceable Transition to Implementation | | |5| | |
+| C2.1 Technical Context & Implementation Foundations | | |4| | |
+| C2.2 Implementation Planning & Task Organization | | |5| | |
+| C2.3 Requirements-to-Implementation Traceability | | |4| | |
+| C2.4 Implementation Data Models & Evolution Planning | | |3| | |
 
 ### Povzetek ocene
 
