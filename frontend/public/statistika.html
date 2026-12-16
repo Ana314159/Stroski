@@ -30,6 +30,21 @@
         .tabela-kategorij .stevilka { text-align: right; white-space: nowrap; }
         .oznaka-kategorije { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; vertical-align: middle; }
         .graf-prazno { color: #666; text-align: center; }
+        .primerjava-box { margin-top: 32px; }
+        .primerjava-nastavitve { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 16px; }
+        .primerjava-nastavitve fieldset { min-width: 0; padding: 12px; border: 1px solid #ccc; border-radius: 5px; }
+        .meseci-izbira { display: flex; flex-wrap: wrap; gap: 8px; max-height: 130px; overflow-y: auto; margin: 10px 0 0; padding: 0; list-style: none; }
+        .meseci-izbira li { padding: 4px 8px; background: #eef6ff; border: 1px solid #b8d4f0; border-radius: 4px; }
+        .meseci-izbira button { margin-left: 6px; padding: 1px 5px; }
+        .kategorije-izbira { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 7px; max-height: 180px; overflow-y: auto; }
+        .kategorije-izbira label { overflow-wrap: anywhere; }
+        .primerjava-rezultati { max-height: 520px; overflow: auto; border: 1px solid #ccc; }
+        .primerjava-tabela { width: 100%; border-collapse: collapse; }
+        .primerjava-tabela th, .primerjava-tabela td { padding: 9px; border-bottom: 1px solid #ddd; text-align: left; white-space: nowrap; }
+        .primerjava-tabela th { position: sticky; top: 0; z-index: 1; background: #f2f2f2; }
+        .primerjava-tabela tbody tr:nth-child(even) { background: #f9f9f9; }
+        .primerjava-tabela .stevilka { text-align: right; }
+        #primerjavaStanje { min-height: 1.4em; }
         @media (max-width: 700px) { .razclenitev { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -97,10 +112,53 @@
     </div>
 </section>
 
+<section class="primerjava-box" aria-labelledby="primerjavaNaslov">
+    <h2 id="primerjavaNaslov">Primerjava porabe</h2>
+    <p>Primerjaj porabo med meseci ali kategorijami. Rezultati so prikazani v drsni tabeli, da ostanejo pregledni tudi pri več izbirah.</p>
+    <div class="primerjava-nastavitve">
+        <fieldset>
+            <legend>Primerjaj po</legend>
+            <label><input type="radio" name="vrstaPrimerjave" value="meseci" checked> Mesecih</label>
+            <label><input type="radio" name="vrstaPrimerjave" value="kategorije"> Kategorijah</label>
+        </fieldset>
+        <fieldset id="meseciNastavitve">
+            <legend>Izbrani meseci</legend>
+            <label for="novPrimerjalniMesec">Dodaj mesec:</label>
+            <input type="month" id="novPrimerjalniMesec">
+            <button type="button" id="dodajPrimerjalniMesec">Dodaj</button>
+            <ul id="izbraniPrimerjalniMeseci" class="meseci-izbira"></ul>
+        </fieldset>
+        <fieldset id="mesecKategorijNastavitve" class="skrito">
+            <legend>Primerjava kategorij</legend>
+            <label for="mesecPrimerjaveKategorij">Mesec:</label>
+            <input type="month" id="mesecPrimerjaveKategorij">
+            <label for="osnovnaKategorija">Primerjaj z osnovno kategorijo:</label>
+            <select id="osnovnaKategorija"></select>
+        </fieldset>
+        <fieldset>
+            <legend>Kategorije</legend>
+            <div id="primerjalneKategorije" class="kategorije-izbira">Nalaganje kategorij ...</div>
+        </fieldset>
+    </div>
+    <button type="button" id="prikaziPrimerjavo">Prikaži primerjavo</button>
+    <p id="primerjavaStanje" role="status" aria-live="polite"></p>
+    <div class="primerjava-rezultati">
+        <table class="primerjava-tabela">
+            <thead id="primerjavaGlava"></thead>
+            <tbody id="primerjavaTabela"></tbody>
+        </table>
+    </div>
+    <small>Pri primerjavi mesecev se vsak mesec primerja s predhodnim izbranim mesecem. Pri primerjavi kategorij se poraba primerja z izbrano osnovno kategorijo. Pozitivna razlika pomeni povečanje porabe; če je primerjana poraba 0, je odstotna razlika 0 %.</small>
+</section>
+
 <script>
     const STATISTIKA_URL = 'http://localhost:8080/api/statistika';
+    const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
     const BARVE_KATEGORIJ = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#4b5563'];
     let statistikaZahteva = 0;
+    let primerjavaZahteva = 0;
+    let vseKategorije = [];
+    let izbraniMeseciZaPrimerjavo = [];
 
     // ID prijavljenega uporabnika (prijava.html ga ob prijavi shrani v localStorage)
     function pridobiUporabnikId() {
@@ -121,6 +179,204 @@
 
     function formatirajZnesek(vrednost) {
         return Number(vrednost).toLocaleString('sl-SI', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatirajMesec(datum) {
+        return `${datum.getFullYear()}-${String(datum.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function vrednostAliCrta(vrednost, pripona = '') {
+        return vrednost === null || vrednost === undefined
+            ? '—'
+            : `${formatirajZnesek(vrednost)}${pripona}`;
+    }
+
+    function razlikaAliCrta(vrednost, pripona = '') {
+        if (vrednost === null || vrednost === undefined) return '—';
+        const znesek = Number(vrednost);
+        return `${znesek > 0 ? '+' : ''}${formatirajZnesek(znesek)}${pripona}`;
+    }
+
+    function izbraneKategorijeZaPrimerjavo() {
+        return Array.from(document.querySelectorAll('#primerjalneKategorije input:checked'))
+            .map(vnos => Number(vnos.value));
+    }
+
+    function prikaziIzbraneMeseca() {
+        const seznam = document.getElementById('izbraniPrimerjalniMeseci');
+        seznam.replaceChildren();
+        izbraniMeseciZaPrimerjavo.sort();
+        izbraniMeseciZaPrimerjavo.forEach(mesec => {
+            const vrstica = document.createElement('li');
+            vrstica.appendChild(document.createTextNode(mesec));
+            const odstrani = document.createElement('button');
+            odstrani.type = 'button';
+            odstrani.textContent = 'Odstrani';
+            odstrani.setAttribute('aria-label', `Odstrani mesec ${mesec}`);
+            odstrani.addEventListener('click', () => {
+                izbraniMeseciZaPrimerjavo = izbraniMeseciZaPrimerjavo.filter(izbran => izbran !== mesec);
+                prikaziIzbraneMeseca();
+            });
+            vrstica.appendChild(odstrani);
+            seznam.appendChild(vrstica);
+        });
+    }
+
+    function osveziOsnovneKategorije() {
+        const izbrane = izbraneKategorijeZaPrimerjavo();
+        const select = document.getElementById('osnovnaKategorija');
+        const prejsnjaIzbira = select.value;
+        select.replaceChildren();
+        vseKategorije.filter(kategorija => izbrane.includes(Number(kategorija.id))).forEach(kategorija => {
+            select.appendChild(new Option(kategorija.naziv, kategorija.id));
+        });
+        if (izbrane.includes(Number(prejsnjaIzbira))) {
+            select.value = prejsnjaIzbira;
+        }
+    }
+
+    async function naloziPrimerjalneKategorije() {
+        const polje = document.getElementById('primerjalneKategorije');
+        try {
+            const res = await fetch(KATEGORIJE_URL);
+            if (!res.ok) throw new Error('Kategorij ni bilo mogoče naložiti.');
+            vseKategorije = (await res.json()).sort((a, b) => a.naziv.localeCompare(b.naziv, 'sl'));
+            polje.replaceChildren();
+            vseKategorije.forEach(kategorija => {
+                const oznaka = document.createElement('label');
+                const izbira = document.createElement('input');
+                izbira.type = 'checkbox';
+                izbira.value = kategorija.id;
+                izbira.checked = true;
+                izbira.addEventListener('change', osveziOsnovneKategorije);
+                oznaka.append(izbira, document.createTextNode(` ${kategorija.naziv}`));
+                polje.appendChild(oznaka);
+            });
+            osveziOsnovneKategorije();
+            if (!vseKategorije.length) {
+                document.getElementById('primerjavaStanje').textContent = 'Kategorij za primerjavo ni na voljo.';
+                return;
+            }
+            await izvediPrimerjavo();
+        } catch (err) {
+            polje.textContent = err.message || 'Kategorij ni bilo mogoče naložiti.';
+            document.getElementById('primerjavaStanje').textContent = polje.textContent;
+        }
+    }
+
+    function nastaviVrstoPrimerjave() {
+        const poMesecih = document.querySelector('input[name="vrstaPrimerjave"]:checked').value === 'meseci';
+        document.getElementById('meseciNastavitve').classList.toggle('skrito', !poMesecih);
+        document.getElementById('mesecKategorijNastavitve').classList.toggle('skrito', poMesecih);
+        primerjavaZahteva++;
+        document.getElementById('primerjavaTabela').replaceChildren();
+        document.getElementById('primerjavaGlava').replaceChildren();
+        document.getElementById('primerjavaStanje').textContent = 'Izberite elemente in prikažite primerjavo.';
+    }
+
+    function izrisPrimerjave(vrstice, vrsta, osnovnaKategorijaId) {
+        const glava = document.getElementById('primerjavaGlava');
+        const tabela = document.getElementById('primerjavaTabela');
+        glava.replaceChildren();
+        tabela.replaceChildren();
+
+        const poMesecih = vrsta === 'meseci';
+        const naslovi = poMesecih
+            ? ['Mesec', 'Kategorija', 'Poraba (€)', 'Primerjani mesec', 'Primerjana poraba (€)', 'Razlika (€)', 'Razlika (%)']
+            : ['Kategorija', 'Mesec', 'Poraba (€)', 'Osnovna kategorija', 'Osnovna poraba (€)', 'Razlika (€)', 'Razlika (%)'];
+        const vrsticaGlave = glava.insertRow();
+        naslovi.forEach(naslov => {
+            const celica = document.createElement('th');
+            celica.scope = 'col';
+            celica.textContent = naslov;
+            vrsticaGlave.appendChild(celica);
+        });
+
+        const imeKategorije = new Map(vseKategorije.map(kategorija => [Number(kategorija.id), kategorija.naziv]));
+        let podatki = vrstice;
+        if (!poMesecih) {
+            const osnovna = vrstica => Number(vrstica.kategorijaId) === Number(osnovnaKategorijaId);
+            const osnovnaPoraba = Number(vrstice.find(osnovna)?.poraba || 0);
+            podatki = vrstice.map(vrstica => {
+                const poraba = Number(vrstica.poraba);
+                const absolutnaRazlika = poraba - osnovnaPoraba;
+                return {
+                    ...vrstica,
+                    primerjanaMesec: imeKategorije.get(Number(osnovnaKategorijaId)),
+                    primerjanaPoraba: osnovnaPoraba,
+                    absolutnaRazlika,
+                    odstotnaRazlika: osnovnaPoraba === 0 ? 0 : absolutnaRazlika / osnovnaPoraba * 100
+                };
+            });
+        }
+
+        podatki.forEach(podatek => {
+            const vrstica = tabela.insertRow();
+            const kategorija = imeKategorije.get(Number(podatek.kategorijaId)) || `Kategorija ${podatek.kategorijaId}`;
+            const vrednosti = poMesecih
+                ? [podatek.mesec, kategorija, vrednostAliCrta(podatek.poraba), podatek.primerjaniMesec || '—',
+                    vrednostAliCrta(podatek.primerjanaPoraba), razlikaAliCrta(podatek.absolutnaRazlika),
+                    razlikaAliCrta(podatek.odstotnaRazlika, ' %')]
+                : [kategorija, podatek.mesec, vrednostAliCrta(podatek.poraba), podatek.primerjanaMesec || '—',
+                    vrednostAliCrta(podatek.primerjanaPoraba), razlikaAliCrta(podatek.absolutnaRazlika),
+                    razlikaAliCrta(podatek.odstotnaRazlika, ' %')];
+            vrednosti.forEach((vrednost, indeks) => {
+                const celica = vrstica.insertCell();
+                celica.textContent = vrednost;
+                if (indeks === 2 || indeks > 3) celica.className = 'stevilka';
+            });
+        });
+        document.getElementById('primerjavaStanje').textContent =
+            `${podatki.length} ${podatki.length === 1 ? 'vrstica' : 'vrstic'} primerjave.`;
+    }
+
+    async function izvediPrimerjavo() {
+        const zahteva = ++primerjavaZahteva;
+        const uporabnikId = pridobiUporabnikId();
+        const poMesecih = document.querySelector('input[name="vrstaPrimerjave"]:checked').value === 'meseci';
+        const kategorije = izbraneKategorijeZaPrimerjavo();
+        const meseci = poMesecih
+            ? [...izbraniMeseciZaPrimerjavo].sort()
+            : [document.getElementById('mesecPrimerjaveKategorij').value];
+        const stanje = document.getElementById('primerjavaStanje');
+        const tabela = document.getElementById('primerjavaTabela');
+        tabela.replaceChildren();
+        document.getElementById('primerjavaGlava').replaceChildren();
+
+        if (uporabnikId === null) {
+            stanje.textContent = 'Za primerjavo se morate prijaviti.';
+            return;
+        }
+        if (poMesecih && meseci.length < 2) {
+            stanje.textContent = 'Za primerjavo izberite vsaj dva meseca.';
+            return;
+        }
+        if (!poMesecih && !meseci[0]) {
+            stanje.textContent = 'Izberite mesec za primerjavo kategorij.';
+            return;
+        }
+        if (kategorije.length < (poMesecih ? 1 : 2)) {
+            stanje.textContent = poMesecih
+                ? 'Izberite vsaj eno kategorijo.'
+                : 'Za primerjavo izberite vsaj dve kategoriji.';
+            return;
+        }
+
+        stanje.textContent = 'Nalagam primerjavo ...';
+        const parametri = new URLSearchParams({ uporabnikId });
+        meseci.forEach(mesec => parametri.append('meseci', mesec));
+        kategorije.forEach(id => parametri.append('kategorije', id));
+        try {
+            const res = await fetch(`${STATISTIKA_URL}/primerjava?${parametri}`);
+            const odgovor = await res.json();
+            if (zahteva !== primerjavaZahteva) return;
+            if (!res.ok) throw new Error(odgovor.sporocilo || 'Primerjave ni bilo mogoče naložiti.');
+            izrisPrimerjave(odgovor, poMesecih ? 'meseci' : 'kategorije',
+                document.getElementById('osnovnaKategorija').value);
+        } catch (err) {
+            if (zahteva !== primerjavaZahteva) return;
+            stanje.textContent = err.message || 'Primerjave ni bilo mogoče naložiti.';
+        }
     }
 
     // Vnaprej določena obdobja segajo do današnjega dne, da povprečje ni znižano z dnevi, ki se še niso zgodili.
@@ -283,8 +539,29 @@
         }
     });
     document.getElementById('uveljaviBtn').addEventListener('click', naloziStatistiko);
+    document.querySelectorAll('input[name="vrstaPrimerjave"]').forEach(vnos =>
+        vnos.addEventListener('change', nastaviVrstoPrimerjave));
+    document.getElementById('dodajPrimerjalniMesec').addEventListener('click', () => {
+        const mesec = document.getElementById('novPrimerjalniMesec').value;
+        if (mesec && !izbraniMeseciZaPrimerjavo.includes(mesec)) {
+            izbraniMeseciZaPrimerjavo.push(mesec);
+            prikaziIzbraneMeseca();
+        }
+    });
+    document.getElementById('prikaziPrimerjavo').addEventListener('click', izvediPrimerjavo);
 
     naloziStatistiko();
+    const danes = new Date();
+    const trenutniMesec = formatirajMesec(danes);
+    document.getElementById('novPrimerjalniMesec').value = trenutniMesec;
+    document.getElementById('mesecPrimerjaveKategorij').value = trenutniMesec;
+    izbraniMeseciZaPrimerjavo = [
+        formatirajMesec(new Date(danes.getFullYear(), danes.getMonth() - 2, 1)),
+        formatirajMesec(new Date(danes.getFullYear(), danes.getMonth() - 1, 1)),
+        trenutniMesec
+    ];
+    prikaziIzbraneMeseca();
+    if (pridobiUporabnikId() !== null) naloziPrimerjalneKategorije();
 </script>
 </body>
 </html>
