@@ -16,6 +16,21 @@
         .sporocilo.napaka { background-color: #fdecea; border: 1px solid #f5c2bd; }
         .sporocilo.info { background-color: #fff8e1; border: 1px solid #ecd58a; }
         .skrito { display: none; }
+        .razclenitev { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(320px, 2fr); gap: 24px; align-items: center; }
+        .graf-okvir { display: flex; justify-content: center; }
+        .kroznigraf { position: relative; width: min(280px, 70vw); aspect-ratio: 1; border-radius: 50%; background: #e5e7eb; }
+        .kroznigraf::before { content: ""; position: absolute; inset: 25%; border-radius: 50%; background: white; }
+        .graf-sredina { position: absolute; inset: 25%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; z-index: 1; }
+        .graf-sredina span { color: #555; font-size: 13px; }
+        .graf-sredina strong { margin-top: 4px; font-size: 20px; }
+        .tabela-okvir { overflow-x: auto; }
+        .tabela-kategorij { width: 100%; border-collapse: collapse; }
+        .tabela-kategorij th, .tabela-kategorij td { padding: 9px; border: 1px solid #ccc; text-align: left; }
+        .tabela-kategorij th { background: #f2f2f2; }
+        .tabela-kategorij .stevilka { text-align: right; white-space: nowrap; }
+        .oznaka-kategorije { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; vertical-align: middle; }
+        .graf-prazno { color: #666; text-align: center; }
+        @media (max-width: 700px) { .razclenitev { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -55,8 +70,37 @@
     </div>
 </div>
 
+<section aria-labelledby="razclenitevNaslov">
+    <h2 id="razclenitevNaslov">Poraba po kategorijah</h2>
+    <div class="razclenitev">
+        <div class="graf-okvir">
+            <div id="grafKategorij" class="kroznigraf skrito" role="img" aria-label="Graf porabe po kategorijah">
+                <div class="graf-sredina">
+                    <span>Skupaj v kategorijah</span>
+                    <strong id="grafSkupaj">0,00 €</strong>
+                </div>
+            </div>
+            <p id="grafPrazno" class="graf-prazno">Za izbrano obdobje ni podatkov za prikaz grafa.</p>
+        </div>
+        <div class="tabela-okvir">
+            <table class="tabela-kategorij">
+                <thead>
+                <tr>
+                    <th scope="col">Kategorija</th>
+                    <th scope="col" class="stevilka">Znesek (€)</th>
+                    <th scope="col" class="stevilka">Delež (%)</th>
+                </tr>
+                </thead>
+                <tbody id="kategorijeTabela"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
 <script>
     const STATISTIKA_URL = 'http://localhost:8080/api/statistika';
+    const BARVE_KATEGORIJ = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#4b5563'];
+    let statistikaZahteva = 0;
 
     // ID prijavljenega uporabnika (prijava.html ga ob prijavi shrani v localStorage)
     function pridobiUporabnikId() {
@@ -109,9 +153,67 @@
         document.getElementById('skupnaPoraba').textContent = formatirajZnesek(0);
         document.getElementById('povprecnaPoraba').textContent = formatirajZnesek(0);
         document.getElementById('steviloTransakcij').textContent = '0';
+        prikaziKategorije([]);
+    }
+
+    function prikaziKategorije(kategorije) {
+        const tabela = document.getElementById('kategorijeTabela');
+        const graf = document.getElementById('grafKategorij');
+        const prazno = document.getElementById('grafPrazno');
+        tabela.replaceChildren();
+
+        if (!kategorije.length) {
+            const vrstica = tabela.insertRow();
+            const celica = vrstica.insertCell();
+            celica.colSpan = 3;
+            celica.textContent = 'Za izbrano obdobje ni podatkov.';
+            graf.classList.add('skrito');
+            prazno.classList.remove('skrito');
+            graf.style.background = '';
+            document.getElementById('grafSkupaj').textContent = `${formatirajZnesek(0)} €`;
+            graf.setAttribute('aria-label', 'Za izbrano obdobje ni podatkov za graf porabe po kategorijah.');
+            return;
+        }
+
+        const skupaj = kategorije.reduce((vsota, kategorija) => vsota + (Number(kategorija.znesek) || 0), 0);
+        let kot = 0;
+        const odseki = [];
+        kategorije.forEach((kategorija, indeks) => {
+            const barva = BARVE_KATEGORIJ[indeks % BARVE_KATEGORIJ.length];
+            const znesek = Number(kategorija.znesek) || 0;
+            const zacetek = kot;
+            kot += skupaj > 0 ? Math.max(0, znesek) / skupaj * 360 : 0;
+            odseki.push(`${barva} ${zacetek}deg ${kot}deg`);
+
+            const vrstica = tabela.insertRow();
+            const naziv = vrstica.insertCell();
+            const oznaka = document.createElement('span');
+            oznaka.className = 'oznaka-kategorije';
+            oznaka.style.backgroundColor = barva;
+            oznaka.setAttribute('aria-hidden', 'true');
+            naziv.append(oznaka, document.createTextNode(kategorija.kategorija || 'Brez kategorije'));
+            const znesekCelica = vrstica.insertCell();
+            znesekCelica.className = 'stevilka';
+            znesekCelica.textContent = formatirajZnesek(znesek);
+            const delezCelica = vrstica.insertCell();
+            delezCelica.className = 'stevilka';
+            delezCelica.textContent = formatirajZnesek(kategorija.delez) + ' %';
+        });
+
+        if (skupaj > 0) {
+            graf.style.background = `conic-gradient(${odseki.join(', ')})`;
+            graf.classList.remove('skrito');
+            prazno.classList.add('skrito');
+        } else {
+            graf.classList.add('skrito');
+            prazno.classList.remove('skrito');
+        }
+        document.getElementById('grafSkupaj').textContent = `${formatirajZnesek(skupaj)} €`;
+        graf.setAttribute('aria-label', `Graf porabe po kategorijah, skupaj ${formatirajZnesek(skupaj)} evrov.`);
     }
 
     async function naloziStatistiko() {
+        const zahteva = ++statistikaZahteva;
         const izbira = document.getElementById('obdobje').value;
         const obdobje = izracunajObdobje(izbira);
         const info = document.getElementById('izbranoObdobje');
@@ -142,22 +244,27 @@
         const params = new URLSearchParams({ uporabnikId: uporabnikId, od: obdobje.od, do: obdobje.do });
         try {
             const res = await fetch(`${STATISTIKA_URL}?${params}`);
+            if (zahteva !== statistikaZahteva) return;
             if (!res.ok) {
                 let sporocilo = 'Statistike ni bilo mogoče naložiti.';
                 try { sporocilo = (await res.json()).sporocilo || sporocilo; } catch (e) { /* ni JSON */ }
+                if (zahteva !== statistikaZahteva) return;
                 ponastaviPrikaz();
                 pokaziSporocilo(sporocilo, 'napaka');
                 return;
             }
             const podatki = await res.json();
+            if (zahteva !== statistikaZahteva) return;
             const p = podatki.povzetek;
             document.getElementById('skupnaPoraba').textContent = formatirajZnesek(p.skupnaPoraba);
             document.getElementById('povprecnaPoraba').textContent = formatirajZnesek(p.povprecnaDnevnaPoraba);
             document.getElementById('steviloTransakcij').textContent = p.steviloTransakcij;
+            prikaziKategorije(podatki.poKategorijah || []);
             if (p.steviloTransakcij === 0) {
                 pokaziSporocilo('Za izbrano obdobje ni zabeleženih stroškov.', 'info');
             }
         } catch (err) {
+            if (zahteva !== statistikaZahteva) return;
             ponastaviPrikaz();
             pokaziSporocilo('Strežnik ni dosegljiv. Preverite, ali zaledje teče.', 'napaka');
         }
@@ -167,6 +274,7 @@
         const poljubno = document.getElementById('obdobje').value === 'poljubno';
         document.getElementById('poljubnoPolja').className = poljubno ? '' : 'skrito';
         if (poljubno) {
+            statistikaZahteva++;
             ponastaviPrikaz();
             document.getElementById('izbranoObdobje').textContent = '';
             skrijSporocilo();
