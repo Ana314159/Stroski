@@ -29,45 +29,37 @@ Glavni Issue: [#27 Pregled statističnih analiz porabe](https://github.com/Ana31
 ---
 
 ## 2. Ocena specifikacije po okvirju EPIC
-
-Izbrani dimenziji: **Expressive (E)** in **Precise (P)**
-
+ 
+Izbrani dimenziji: **Interpretable (I)** in **Compartmentalized (C)**
+ 
 Lestvica: 1 = sploh se ne strinjam, 2 = ne strinjam se, 3 = niti se strinjam niti se ne strinjam, 4 = strinjam se, 5 = popolnoma se strinjam.
-
-> Ocene vpišite ročno. Vsak član oceni samostojno, nato skupaj določite končno oceno in jo kratko utemeljite.
-
-### Expressive (E)
-
+  
+### Interpretable (I)
+ 
+| Kriterij | Jakob | Ana | Kaja | Končna ocena | Utemeljitev |
+|---|---|---|---|---|---|
+| I1.1 Standardized Document Structure | | | | | |
+| I1.2 Stable, Unique Requirement Identifiers | | | | | |
+| I1.3 Explicit Template Declaration & Enforcement | | | | | |
+| I2.1 Standardized Terminology & Concept Definitions | | | | | |
+| I2.2 Uniform Identifiers & Notation | | | | | |
+| I2.3 Cross-Artifact Alignment & Traceability | | | | | |
+| I2.4 Consistent Organizational Structure | | | | | |
+| I3.1 Structured Document Organization | | | | | |
+| I3.2 Cross-Document Context & Navigation | | | | | |
+| I3.3 Comprehension Support | | | | | |
+ 
+### Compartmentalized (C)
+ 
 | Kriterij | Jakob | Član 2 | Član 3 | Končna ocena | Utemeljitev |
 |---|---|---|---|---|---|
-| E1.1 Explicit Clarification-Seeking | | | | | |
-| E1.2 Quantified / Measurable Requirements | | | | | |
-| E1.3 Bounded Vocabulary & Enumerated Definitions | | | | | |
-| E1.4 Normative & Structural Consistency | | | | | |
-| E1.5 Explicit Scope & Verification Boundaries | | | | | |
-| E2.1 Atomic Functional & Behavioral Statements | | | | | |
-| E2.2 Singular Architecture & Design Facts | | | | | |
-| E2.3 Isolated Risk, Assumption, Edge-Case & Constraint Entries | | | | | |
-| E2.4 Singular Definitional, Scenario & Relational Statements | | | | | |
-| E2.5 Singular Security & Privacy Properties | | | | | |
-| E3.1 Verification Criteria & Measurable Outcomes | | | | | |
-| E3.2 Verification Scenarios & Validation Methods | | | | | |
-| E3.3 Comprehensive Verification Coverage | | | | | |
-| E3.4 Verification Completion & Readiness | | | | | |
-
-### Precise (P)
-
-| Kriterij | Jakob | Član 2 | Član 3 | Končna ocena | Utemeljitev |
-|---|---|---|---|---|---|
-| P1.1 Declared Assumptions & Dependencies | | | | | |
-| P1.2 Explicit Constraint & Scope Boundaries | | | | | |
-| P1.3 Requirement/Task-Level Dependency & Risk Traceability | | | | | |
-| P1.4 Dependency Verification & Failure-Mode Handling | | | | | |
-| P2.1 Functional and User Requirement Coverage | | | | | |
-| P2.2 Exceptional Behavior & Scope Definition | | | | | |
-| P2.3 Technical, Operational & Quality Constraints | | | | | |
-| P2.4 Dependency & Delivery Planning | | | | | |
-| P2.5 Specification Completeness Management | | | | | |
+| C1.1 Behavioral Product Specification | | | | | |
+| C1.2 Separation of Product & Project Concerns | | | | | |
+| C1.3 Traceable Transition to Implementation | | | | | |
+| C2.1 Technical Context & Implementation Foundations | | | | | |
+| C2.2 Implementation Planning & Task Organization | | | | | |
+| C2.3 Requirements-to-Implementation Traceability | | | | | |
+| C2.4 Implementation Data Models & Evolution Planning | | | | | |
 
 ### Povzetek ocene
 
@@ -114,5 +106,4 @@ Dodana je končna točka `GET /api/statistika` s parametri `uporabnikId`, `od` i
 
 Dodana je stran `statistika.html` z izbirnikom obdobja (tekoči mesec, zadnji 3 meseci, tekoče leto, poljubno obdobje). Stran pokliče `GET /api/statistika` in prikaže skupno porabo, povprečno dnevno porabo in število transakcij brez ponovnega nalaganja strani. ID uporabnika se prebere iz `localStorage` (shrani ga prijava). Vnaprej določena obdobja segajo do današnjega dne, da povprečje ni znižano z dnevi, ki se še niso zgodili. Obravnavani so prazno obdobje, neveljavni datumi, neprijavljen uporabnik in nedosegljiv strežnik. V `index.html` je dodana povezava na stran.
 
-### Naloge 4 do 8
 
