@@ -1,6 +1,7 @@
 package com.example.stroski.controller;
 
 import com.example.stroski.dto.StatistikaOdgovor;
+import com.example.stroski.dto.PorabaMesecKategorijaPrimerjava;
 import com.example.stroski.service.StatistikaService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -38,6 +40,19 @@ public class StatistikaController {
         return new StatistikaOdgovor(
                 statistikaService.povzetek(uporabnikId, od, doDatuma),
                 statistikaService.poKategorijah(uporabnikId, od, doDatuma));
+    }
+
+    /**
+     * Primerjava porabe izbranih kategorij po mesecih.
+     * Primer: /api/statistika/primerjava?uporabnikId=1&meseci=2026-01&meseci=2026-02&kategorije=1
+     * Odstotna razlika za prvi izbrani mesec je null, ker nima primerjalnega meseca.
+     */
+    @GetMapping("/primerjava")
+    public List<PorabaMesecKategorijaPrimerjava> primerjajPorabo(
+            @RequestParam Long uporabnikId,
+            @RequestParam List<String> meseci,
+            @RequestParam("kategorije") List<Long> kategorijaIds) {
+        return statistikaService.primerjavaPoMesecihInKategorijah(uporabnikId, meseci, kategorijaIds);
     }
 
     // 400: neveljavno obdobje (npr. začetni datum po končnem). Manjkajoči ali napačno zapisani

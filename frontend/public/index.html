@@ -10,6 +10,10 @@
         form, .filter-box { margin-bottom: 20px; padding: 15px; background-color: #f9f9f9; border: 1px solid #ddd; border-radius: 5px; }
         input, select { margin-right: 10px; padding: 5px; }
         button { padding: 5px 10px; cursor: pointer; }
+        .limit-povzetek { margin-bottom: 20px; padding: 15px; background-color: #fff8e1; border: 1px solid #ecd58a; border-radius: 5px; }
+        .limit-podatki { display: flex; gap: 20px; flex-wrap: wrap; margin: 12px 0; }
+        .limit-podatki strong { display: block; margin-top: 4px; }
+        #limitSporocilo { margin: 10px 0 0; }
     </style>
 </head>
 <body>
@@ -39,6 +43,24 @@
     <strong>Skupna vsota stroškov:</strong> <span id="skupniZnesek">0.00</span> € &nbsp;|&nbsp;
     <strong>Število vnosov:</strong> <span id="steviloVnosov">0</span>
 </div>
+
+<section class="limit-povzetek" aria-labelledby="limitNaslov">
+    <h2 id="limitNaslov">Mesečni limit</h2>
+    <label for="limitMesec">Mesec:</label>
+    <input type="month" id="limitMesec">
+    <div class="limit-podatki" aria-live="polite">
+        <div>Limit<strong id="limitZnesekPrikaz">—</strong></div>
+        <div>Porabljeno<strong id="limitPorabljeno">—</strong></div>
+        <div>Preostanek<strong id="limitPreostanek">—</strong></div>
+    </div>
+    <p id="limitStanje">Nalaganje limita ...</p>
+    <form id="limitForm">
+        <label for="limitZnesek">Nastavi ali spremeni limit (€):</label>
+        <input type="number" id="limitZnesek" min="0.01" step="0.01" required>
+        <button type="submit">Shrani limit</button>
+    </form>
+    <p id="limitSporocilo" role="status" aria-live="polite"></p>
+</section>
 
 <!-- DODATNI FUNKCIONALNOSTI: Iskanje in Filtriranje -->
 <div class="filter-box">
@@ -79,6 +101,84 @@
 <script>
     const API_URL = 'http://localhost:8080/api/stroski';
     const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
+    const LIMIT_URL = 'http://localhost:8080/api/limit';
+    let limitZahteva = 0;
+
+    function formatirajDenar(vrednost) {
+        return Number(vrednost).toLocaleString('sl-SI', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    function prikaziLimit(podatki) {
+        document.getElementById('limitZnesekPrikaz').textContent =
+            podatki.limit === null ? 'Ni nastavljen' : formatirajDenar(podatki.limit);
+        document.getElementById('limitPorabljeno').textContent = formatirajDenar(podatki.porabljeno);
+        document.getElementById('limitPreostanek').textContent =
+            podatki.preostanek === null ? '—' : formatirajDenar(podatki.preostanek);
+
+        const stanje = document.getElementById('limitStanje');
+        if (podatki.limit === null) {
+            stanje.textContent = 'Za izbrani mesec limit še ni določen.';
+        } else if (podatki.prekoracen) {
+            stanje.textContent = `Limit je presežen za ${formatirajDenar(Math.abs(Number(podatki.preostanek)))}.`;
+        } else {
+            stanje.textContent = 'Poraba je znotraj limita.';
+        }
+    }
+
+    async function naloziLimit() {
+        const mesec = document.getElementById('limitMesec').value;
+        if (!mesec) return;
+
+        const zahteva = ++limitZahteva;
+        document.getElementById('limitStanje').textContent = 'Nalaganje limita ...';
+        document.getElementById('limitSporocilo').textContent = '';
+        try {
+            const res = await fetch(`${LIMIT_URL}?mesec=${encodeURIComponent(mesec)}`);
+            if (zahteva !== limitZahteva) return;
+            const podatki = await res.json();
+            if (zahteva !== limitZahteva) return;
+            if (!res.ok) {
+                throw new Error(podatki.sporocilo || 'Limita ni bilo mogoče naložiti.');
+            }
+            prikaziLimit(podatki);
+        } catch (err) {
+            if (zahteva !== limitZahteva) return;
+            document.getElementById('limitZnesekPrikaz').textContent = '—';
+            document.getElementById('limitPorabljeno').textContent = '—';
+            document.getElementById('limitPreostanek').textContent = '—';
+            document.getElementById('limitStanje').textContent = err.message || 'Limita ni bilo mogoče naložiti.';
+        }
+    }
+
+    const danes = new Date();
+    document.getElementById('limitMesec').value =
+        `${danes.getFullYear()}-${String(danes.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('limitMesec').addEventListener('change', naloziLimit);
+    document.getElementById('limitForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const sporocilo = document.getElementById('limitSporocilo');
+        const mesec = document.getElementById('limitMesec').value;
+        const znesek = Number(document.getElementById('limitZnesek').value);
+        try {
+            const res = await fetch(LIMIT_URL, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ letoMesec: mesec, znesek })
+            });
+            const podatki = await res.json();
+            if (!res.ok) {
+                throw new Error(podatki.message || podatki.sporocilo || 'Limita ni bilo mogoče shraniti.');
+            }
+            if (document.getElementById('limitMesec').value === podatki.letoMesec) {
+                prikaziLimit(podatki);
+            }
+            sporocilo.textContent = 'Limit je shranjen.';
+            sporocilo.style.color = '#1b6e1b';
+        } catch (err) {
+            sporocilo.textContent = err.message || 'Limita ni bilo mogoče shraniti.';
+            sporocilo.style.color = '#b00020';
+        }
+    });
 
     // Sestavi URL z uporabnikId prijavljenega uporabnika in dodatnimi parametri (naziv, kategorijaId)
     function sestaviUrl(osnova, parametri = {}) {
@@ -145,6 +245,7 @@
             });
             await izracunajSkupnoVsoto();
             await osveziStevec();
+            await naloziLimit();
         } catch (err) {
             console.error("Napaka pri nalaganju stroškov:", err);
         }

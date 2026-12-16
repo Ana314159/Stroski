@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import com.example.stroski.dto.VsotaPovzetek;
 import com.example.stroski.dto.VsotaKategorija;
 import com.example.stroski.dto.VsotaMesec;
+import com.example.stroski.dto.VsotaMesecKategorija;
 
 @Repository
 public interface StrosekRepository extends JpaRepository<Strosek, Long> {
@@ -64,4 +65,20 @@ public interface StrosekRepository extends JpaRepository<Strosek, Long> {
     List<VsotaMesec> vsotePoMesecih(@Param("uporabnikId") Long uporabnikId,
                                     @Param("od") LocalDate od,
                                     @Param("do") LocalDate doDatuma);
+
+    @Query("""
+            select new com.example.stroski.dto.VsotaMesecKategorija(
+                year(s.datum), month(s.datum), s.kategorija.id, sum(s.znesek))
+            from Strosek s
+            where s.uporabnik.id = :uporabnikId
+              and s.kategorija.id in :kategorijaIds
+              and s.datum between :od and :do
+            group by year(s.datum), month(s.datum), s.kategorija.id
+            order by year(s.datum), month(s.datum), s.kategorija.id
+            """)
+    List<VsotaMesecKategorija> vsotePoMesecihInKategorijah(
+            @Param("uporabnikId") Long uporabnikId,
+            @Param("kategorijaIds") List<Long> kategorijaIds,
+            @Param("od") LocalDate od,
+            @Param("do") LocalDate doDatuma);
 }
