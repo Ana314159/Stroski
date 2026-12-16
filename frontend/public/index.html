@@ -13,605 +13,351 @@
     </style>
 </head>
 <body>
-    <h1>Spremljanje stroškov</h1>
-    <p><a href="prijava.html">Prijava</a> |<a href="registracija.html">Registracija</a></p>
+<h1>Spremljanje stroškov</h1>
+<p><a href="prijava.html">Prijava</a> |<a href="registracija.html">Registracija</a></p>
 
-        <div id="statusPrijave" style="margin-bottom: 10px; font-weight: bold;"></div>
-    <button type="button" id="odjavaBtn" style="display:none; margin-bottom: 15px;" onclick="odjaviSe()">Odjavi se</button>
+<h2 id="obrazecNaslov">Dodaj nov strošek</h2>
+<form id="strosekForm">
+    <!-- SKRITO POLJE ZA ID (potrebno pri urejanju) -->
+    <input type="hidden" id="strosekId">
 
-    <section class="limit-box" aria-labelledby="limitNaslov">
-        <h2 id="limitNaslov">Mesečni limit</h2>
-        <form id="limitForm">
-            <label for="limitMesec">Mesec:</label>
-            <input type="month" id="limitMesec" required>
-            <label for="limitZnesek">Limit (€):</label>
-            <input type="number" id="limitZnesek" min="0.01" step="0.01" required>
-            <button type="submit">Shrani limit</button>
-        </form>
-        <p id="limitStanje" aria-live="polite">Nalaganje mesečnega limita …</p>
-        <progress id="limitIndikator" max="100" value="0" aria-label="Delež porabljenega limita"></progress>
-        <p id="limitOpozorilo" class="limit-alert" role="alert"></p>
-        <p id="limitNapaka" role="alert"></p>
-    </section>
+    <input type="text" id="naziv" placeholder="Naziv (npr. Kava)" required>
+    <input type="number" step="0.01" id="znesek" placeholder="Znesek" required>
 
-    <h2 id="obrazecNaslov">Dodaj nov strošek</h2>
-    <form id="strosekForm">
-        <!-- SKRITO POLJE ZA ID (potrebno pri urejanju) -->
-        <input type="hidden" id="strosekId">
+    <select id="kategorijaSelect" required>
+        <option value="">Izberi kategorijo...</option>
+    </select>
 
-        <input type="text" id="naziv" placeholder="Naziv (npr. Kava)" required>
-        <input type="number" step="0.01" id="znesek" placeholder="Znesek" required>
-        
-        <select id="kategorijaSelect" required>
-            <option value="">Izberi kategorijo...</option>
-        </select>
-        
-        <input type="date" id="datum" required>
-        <button type="submit" id="submitBtn">Dodaj strošek</button>
-        <button type="button" id="prekliciBtn" style="display:none;" onclick="ponastaviObrazec()">Prekliči</button>
-    </form>
+    <input type="date" id="datum" required>
+    <button type="submit" id="submitBtn">Dodaj strošek</button>
+    <button type="button" id="prekliciBtn" style="display:none;" onclick="ponastaviObrazec()">Prekliči</button>
+</form>
 
-    <h2>Seznam stroškov</h2>
+<h2>Seznam stroškov</h2>
 
-    <div class="povzetek-box" style="margin-bottom: 15px; padding: 10px 15px; background-color: #eef6ff; border: 1px solid #b8d4f0; border-radius: 5px;">
+<div class="povzetek-box" style="margin-bottom: 15px; padding: 10px 15px; background-color: #eef6ff; border: 1px solid #b8d4f0; border-radius: 5px;">
     <strong>Skupna vsota stroškov:</strong> <span id="skupniZnesek">0.00</span> € &nbsp;|&nbsp;
     <strong>Število vnosov:</strong> <span id="steviloVnosov">0</span>
 </div>
 
-    <!-- DODATNI FUNKCIONALNOSTI: Iskanje in Filtriranje -->
-    <div class="filter-box">
-        <strong>Iskanje in filtriranje:</strong><br><br>
-        <input type="text" id="iskanjeNaziv" placeholder="Išči po nazivu..." oninput="filtrirajStroske()">
-        
-        <select id="filterKategorija" onchange="filtrirajStroske()">
-            <option value="">Vse kategorije</option>
-        </select>
-        
-        <button type="button" onclick="pocistiFiltre()">Počisti filtre</button>
-    </div>
+<!-- DODATNI FUNKCIONALNOSTI: Iskanje in Filtriranje -->
+<div class="filter-box">
+    <strong>Iskanje in filtriranje:</strong><br><br>
+    <input type="text" id="iskanjeNaziv" placeholder="Išči po nazivu..." oninput="filtrirajStroske()">
 
-    <!-- Uvoz / izvoz CSV -->
-    <div class="filter-box">
-        <strong>Uvoz / izvoz CSV:</strong><br><br>
-        <button type="button" onclick="izvoziCsv()">Izvozi CSV</button>
-        <input type="file" id="csvDatoteka" accept=".csv,text/csv" style="margin-left:20px;">
-        <button type="button" onclick="uvoziCsv()">Uvozi CSV</button>
-        <div id="csvPorocilo" style="margin-top:10px;"></div>
-        <small>Format: <code>naziv;znesek;kategorija;datum</code> (datum LLLL-MM-DD ali D.M.LLLL). Izvoz upošteva trenutno filtriranje.</small>
-    </div>
+    <select id="filterKategorija" onchange="filtrirajStroske()">
+        <option value="">Vse kategorije</option>
+    </select>
 
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Naziv</th>
-                <th>Znesek (€)</th>
-                <th>Kategorija</th>
-                <th>Datum</th>
-                <th>Akcija</th>
-            </tr>
-        </thead>
-        <tbody id="stroskiTabela"></tbody>
-    </table>
+    <button type="button" onclick="pocistiFiltre()">Počisti filtre</button>
+</div>
 
-    <script>
-        const API_URL = 'http://localhost:8080/api/stroski';
-        const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
-        const LIMIT_URL = 'http://localhost:8080/api/limit';
+<!-- Uvoz / izvoz CSV -->
+<div class="filter-box">
+    <strong>Uvoz / izvoz CSV:</strong><br><br>
+    <button type="button" onclick="izvoziCsv()">Izvozi CSV</button>
+    <input type="file" id="csvDatoteka" accept=".csv,text/csv" style="margin-left:20px;">
+    <button type="button" onclick="uvoziCsv()">Uvozi CSV</button>
+    <div id="csvPorocilo" style="margin-top:10px;"></div>
+    <small>Format: <code>naziv;znesek;kategorija;datum</code> (datum LLLL-MM-DD ali D.M.LLLL). Izvoz upošteva trenutno filtriranje.</small>
+</div>
 
-        function danesKotDatum() {
-            const danes = new Date();
-            return `${danes.getFullYear()}-${String(danes.getMonth() + 1).padStart(2, '0')}-${String(danes.getDate()).padStart(2, '0')}`;
-        }
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Naziv</th>
+        <th>Znesek (€)</th>
+        <th>Kategorija</th>
+        <th>Datum</th>
+        <th>Akcija</th>
+    </tr>
+    </thead>
+    <tbody id="stroskiTabela"></tbody>
+</table>
 
-        const formatZneska = znesek => `${Number(znesek).toFixed(2)} €`;
-        async function naloziLimit() {
-            const mesec = document.getElementById('limitMesec').value;
-            if (!mesec) return;
-            const napaka = document.getElementById('limitNapaka');
-            napaka.textContent = '';
-            try {
-                const res = await fetch(`${LIMIT_URL}?mesec=${encodeURIComponent(mesec)}`);
-                if (!res.ok) throw new Error('Podatkov o mesečnem limitu ni bilo mogoče naložiti.');
-                const podatek = await res.json();
-                const stanje = document.getElementById('limitStanje');
-                const opozorilo = document.getElementById('limitOpozorilo');
-                const indikator = document.getElementById('limitIndikator');
-                if (podatek.limit === null) {
-                    stanje.textContent = `Za ${podatek.letoMesec} limit še ni nastavljen. Porabljeno: ${formatZneska(podatek.porabljeno)}.`;
-                    indikator.value = 0;
-                    opozorilo.textContent = '';
-                    return;
-                }
-                document.getElementById('limitZnesek').value = podatek.limit;
-                stanje.textContent = `Limit: ${formatZneska(podatek.limit)} · Porabljeno: ${formatZneska(podatek.porabljeno)} · Preostanek: ${formatZneska(podatek.preostanek)}`;
-                indikator.value = Math.min(100, Number(podatek.porabljeno) / Number(podatek.limit) * 100);
-                opozorilo.textContent = podatek.prekoracen ? `Mesečni limit je presežen za ${formatZneska(Math.abs(podatek.preostanek))}.` : '';
-            } catch (err) { napaka.textContent = err.message; }
-        }
+<script>
+    const API_URL = 'http://localhost:8080/api/stroski';
+    const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
 
-        const zdaj = new Date();
-        document.getElementById('limitMesec').value = `${zdaj.getFullYear()}-${String(zdaj.getMonth() + 1).padStart(2, '0')}`;
-        document.getElementById('datum').value = danesKotDatum();
-        document.getElementById('limitMesec').addEventListener('change', naloziLimit);
-        document.getElementById('limitForm').addEventListener('submit', async e => {
-            e.preventDefault();
-            const napaka = document.getElementById('limitNapaka');
-            napaka.textContent = '';
-            const znesek = document.getElementById('limitZnesek').value;
-            if (!znesek || Number(znesek) <= 0) { napaka.textContent = 'Limit mora biti veljaven znesek, večji od 0.'; return; }
-            try {
-                const res = await fetch(LIMIT_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letoMesec: document.getElementById('limitMesec').value, znesek }) });
-                const odgovor = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(odgovor.sporocilo || odgovor.message || odgovor.error || 'Limita ni bilo mogoče shraniti. Preverite vneseni znesek.');
-                await naloziLimit();
-            } catch (err) { napaka.textContent = err.message; }
-        });
-
-        const prijavljenUporabnik = JSON.parse(localStorage.getItem('prijavljenUporabnik') || 'null');
-
-        function dodajUporabnikaVUrl(url) {
-            if (!prijavljenUporabnik || !prijavljenUporabnik.id) return url;
-            const locitelj = url.includes('?') ? '&' : '?';
-            return `${url}${locitelj}uporabnikId=${encodeURIComponent(prijavljenUporabnik.id)}`;
-        }
-
-        function posodobiPrikazPrijave() {
-            const statusEl = document.getElementById('statusPrijave');
-            const odjavaEl = document.getElementById('odjavaBtn');
-
-            if (prijavljenUporabnik && prijavljenUporabnik.uporabniskoIme) {
-                statusEl.innerText = `Prijavljen kot: ${prijavljenUporabnik.uporabniskoIme}`;
-                odjavaEl.style.display = 'inline-block';
-            } else {
-                statusEl.innerText = 'Nisi prijavljen (prikazani so vsi stroški).';
-                odjavaEl.style.display = 'none';
-            }
-        }
-
-        function odjaviSe() {
-            localStorage.removeItem('prijavljenUporabnik');
-            window.location.reload();
-        }
-
-        // Nalaganje kategorij v oba padajoča menija
-        async function naloziKategorije() {
-            try {
-                const res = await fetch(KATEGORIJE_URL);
-                const kategorije = await res.json();
-                
-                const selectForm = document.getElementById('kategorijaSelect');
-                const selectFilter = document.getElementById('filterKategorija');
-                
-                selectForm.innerHTML = '<option value="">Izberi kategorijo...</option>';
-                selectFilter.innerHTML = '<option value="">Vse kategorije</option>';
-
-                kategorije.forEach(k => {
-                    selectForm.innerHTML += `<option value="${k.id}">${k.naziv}</option>`;
-                    selectFilter.innerHTML += `<option value="${k.id}">${k.naziv}</option>`;
-                });
-            } catch (err) {
-                console.error("Napaka pri nalaganju kategorij:", err);
-            }
-        }
-
-        // Funkcija za nalaganje stroškov v tabelo (podpira parametre za iskanje/filtriranje)
-        async function naloziStroske(url = API_URL) {
-            try {
-                const res = await fetch(url);
-                const stroski = await res.json();
-                const tabela = document.getElementById('stroskiTabela');
-                tabela.textContent = '';
-                stroski.forEach(s => {
-                    // Vrstico gradimo z textContent in addEventListener (ne z innerHTML), da uvoženi
-                    // nazivi z HTML znački ali apostrofom ne morejo izvesti kode ali pokvariti gumbov.
-                    const vrstica = document.createElement('tr');
-                    [s.id, s.naziv, s.znesek, s.kategorija ? s.kategorija.naziv : '', s.datum].forEach(vrednost => {
-                        const celica = document.createElement('td');
-                        celica.textContent = (vrednost === null || vrednost === undefined) ? '' : vrednost;
-                        vrstica.appendChild(celica);
-                    });
-
-                    const akcije = document.createElement('td');
-                    const gumbUredi = document.createElement('button');
-                    gumbUredi.textContent = 'Uredi';
-                    gumbUredi.addEventListener('click', () =>
-                        napolniZaUrejanje(s.id, s.naziv, s.znesek, s.kategorija ? s.kategorija.id : '', s.datum));
-                    const gumbIzbrisi = document.createElement('button');
-                    gumbIzbrisi.textContent = 'Izbriši';
-                    gumbIzbrisi.addEventListener('click', () => izbrisiStrosak(s.id));
-                    akcije.append(gumbUredi, ' ', gumbIzbrisi);
-                    vrstica.appendChild(akcije);
-
-                    tabela.appendChild(vrstica);
-                });
-                await izracunajSkupnoVsoto();
-                await osveziStevec();
-            } catch (err) {
-                console.error("Napaka pri nalaganju stroškov:", err);
-            }
-        }
-
-        async function izracunajSkupnoVsoto() {
-            try {
-                const res = await fetch(`${API_URL}/skupaj`);
-                const vsota = await res.json();
-                document.getElementById('skupniZnesek').innerText = vsota.toFixed(2);
-            } catch (err) {
-                console.error("Napaka pri izračunu vsote:", err);
-            }
-        }
-        async function osveziStevec() {
-            try {
-                const res = await fetch(`${API_URL}/stevilo`);
-                const stevilo = await res.json();
-                document.getElementById('steviloVnosov').innerText = stevilo;
-            } catch (err) {
-                console.error("Napaka pri pridobivanju števca:", err);
-            }
-        }
-
-        // Logika za sprotno iskanje in filtriranje
-        function filtrirajStroske() {
-            const naziv = document.getElementById('iskanjeNaziv').value;
-            const kategorijaId = document.getElementById('filterKategorija').value;
-
-            if (naziv.trim() !== '') {
-                naloziStroske(`${API_URL}?naziv=${encodeURIComponent(naziv)}`);
-            } else if (kategorijaId !== '') {
-                naloziStroske(`${API_URL}?kategorijaId=${kategorijaId}`);
-            } else {
-                naloziStroske();
-            }
-        }
-
-        // Počisti vsa polja za filtriranje
-        async function pocistiFiltre() {
-            document.getElementById('iskanjeNaziv').value = '';
-            document.getElementById('filterKategorija').value = '';
-            await naloziStroske();
-        }
-
-        // Dodajanje ali Posodabljanje stroška
-        document.getElementById('strosekForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const id = document.getElementById('strosekId').value;
-            const novStrosak = {
-                naziv: document.getElementById('naziv').value,
-                znesek: parseFloat(document.getElementById('znesek').value),
-                kategorija: { id: parseInt(document.getElementById('kategorijaSelect').value) },
-                datum: document.getElementById('datum').value
-            };
-
-            try {
-            let res;
-            if (id) {
-                // Če ID obstaja, izvedemo PUT (UREJANJE)
-                res = await fetch(`${API_URL}/${id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(novStrosak)
-                });
-            } else {
-                // Če ID ne obstaja, izvedemo POST (DODAJANJE)
-                res = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(novStrosak)
-                });
-            }
-            if (!res.ok) throw new Error('Stroška ni bilo mogoče shraniti. Preveri vnos in povezavo z backendom.');
-
-            ponastaviObrazec();
-            await pocistiFiltre();
-            await naloziLimit();
-            } catch (err) {
-                document.getElementById('limitNapaka').textContent = err.message;
-            }
-        });
-
-        // Napolni obrazec s podatki izbranega stroška za urejanje
-        function napolniZaUrejanje(id, naziv, znesek, kategorijaId, datum) {
-            document.getElementById('strosekId').value = id;
-            document.getElementById('naziv').value = naziv;
-            document.getElementById('znesek').value = znesek;
-            document.getElementById('kategorijaSelect').value = kategorijaId;
-            document.getElementById('datum').value = datum;
-
-            document.getElementById('obrazecNaslov').innerText = 'Uredi strošek';
-            document.getElementById('submitBtn').innerText = 'Shrani spremembe';
-            document.getElementById('prekliciBtn').style.display = 'inline';
-        }
-
-        function ponastaviObrazec() {
-            document.getElementById('strosekId').value = '';
-            document.getElementById('strosekForm').reset();
-            document.getElementById('datum').value = danesKotDatum();
-            document.getElementById('obrazecNaslov').innerText = 'Dodaj nov strošek';
-            document.getElementById('submitBtn').innerText = 'Dodaj strošek';
-            document.getElementById('prekliciBtn').style.display = 'none';
-        }
-
-        async function izbrisiStrosak(id) {
-            try {
-                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
-                if (!res.ok) throw new Error('Stroška ni bilo mogoče izbrisati.');
-                await pocistiFiltre();
-            } catch (err){
-                console.error(err);
-                throw err;
-            }
-        }
-
-        // ID prijavljenega uporabnika (prijava.html ga ob prijavi shrani v localStorage)
-        function pridobiUporabnikId() {
-            try {
-                const uporabnik = JSON.parse(localStorage.getItem('prijavljenUporabnik'));
-                return uporabnik && uporabnik.id ? uporabnik.id : null;
-            } catch (err) {
-                return null;
-            }
-        }
-
-        // Izvoz trenutnega pogleda (z enakimi filtri kot seznam) v CSV
-        async function izvoziCsv() {
-            const naziv = document.getElementById('iskanjeNaziv').value;
-            const kategorijaId = document.getElementById('filterKategorija').value;
-            const uporabnikId = pridobiUporabnikId();
-            if (uporabnikId === null) {
-                prikaziCsvPorocilo('Za izvoz se moraš prijaviti.', true);
-                return;
-            }
-
-            const params = new URLSearchParams();
+    // Sestavi URL z uporabnikId prijavljenega uporabnika in dodatnimi parametri (naziv, kategorijaId)
+    function sestaviUrl(osnova, parametri = {}) {
+        const params = new URLSearchParams();
+        const uporabnikId = pridobiUporabnikId();
+        if (uporabnikId !== null) {
             params.set('uporabnikId', uporabnikId);
-            if (naziv.trim() !== '') {
-                params.set('naziv', naziv);
-            } else if (kategorijaId !== '') {
-                params.set('kategorijaId', kategorijaId);
-            }
+        }
+        Object.entries(parametri).forEach(([kljuc, vrednost]) => params.set(kljuc, vrednost));
+        const poizvedba = params.toString();
+        return poizvedba ? `${osnova}?${poizvedba}` : osnova;
+    }
 
-            try {
-                const res = await fetch(`${API_URL}/izvoz?${params}`);
-                if (!res.ok) {
-                    prikaziCsvPorocilo('Izvoz ni uspel.', true);
-                    return;
-                }
-                const blob = await res.blob();
-                const povezava = document.createElement('a');
-                povezava.href = URL.createObjectURL(blob);
-                povezava.download = 'stroski.csv';
-                povezava.click();
-                URL.revokeObjectURL(povezava.href);
-            } catch (err) {
-                prikaziCsvPorocilo('Napaka pri povezavi s strežnikom.', true);
-            }
+    // Nalaganje kategorij v oba padajoča menija
+    async function naloziKategorije() {
+        try {
+            const res = await fetch(KATEGORIJE_URL);
+            const kategorije = await res.json();
+
+            const selectForm = document.getElementById('kategorijaSelect');
+            const selectFilter = document.getElementById('filterKategorija');
+
+            selectForm.replaceChildren(new Option('Izberi kategorijo...', ''));
+            selectFilter.replaceChildren(new Option('Vse kategorije', ''));
+
+            kategorije.forEach(k => {
+                selectForm.appendChild(new Option(k.naziv, k.id));
+                selectFilter.appendChild(new Option(k.naziv, k.id));
+            });
+        } catch (err) {
+            console.error("Napaka pri nalaganju kategorij:", err);
+        }
+    }
+
+    // Funkcija za nalaganje stroškov v tabelo (podpira parametre za iskanje/filtriranje)
+    async function naloziStroske(url = sestaviUrl(API_URL)) {
+        try {
+            const res = await fetch(url);
+            const stroski = await res.json();
+            const tabela = document.getElementById('stroskiTabela');
+            tabela.textContent = '';
+            stroski.forEach(s => {
+                // Vrstico gradimo z textContent in addEventListener (ne z innerHTML), da uvoženi
+                // nazivi z HTML znački ali apostrofom ne morejo izvesti kode ali pokvariti gumbov.
+                const vrstica = document.createElement('tr');
+                [s.id, s.naziv, s.znesek, s.kategorija ? s.kategorija.naziv : '', s.datum].forEach(vrednost => {
+                    const celica = document.createElement('td');
+                    celica.textContent = (vrednost === null || vrednost === undefined) ? '' : vrednost;
+                    vrstica.appendChild(celica);
+                });
+
+                const akcije = document.createElement('td');
+                const gumbUredi = document.createElement('button');
+                gumbUredi.textContent = 'Uredi';
+                gumbUredi.addEventListener('click', () =>
+                    napolniZaUrejanje(s.id, s.naziv, s.znesek, s.kategorija ? s.kategorija.id : '', s.datum));
+                const gumbIzbrisi = document.createElement('button');
+                gumbIzbrisi.textContent = 'Izbriši';
+                gumbIzbrisi.addEventListener('click', () => izbrisiStrosak(s.id));
+                akcije.append(gumbUredi, ' ', gumbIzbrisi);
+                vrstica.appendChild(akcije);
+
+                tabela.appendChild(vrstica);
+            });
+            await izracunajSkupnoVsoto();
+            await osveziStevec();
+        } catch (err) {
+            console.error("Napaka pri nalaganju stroškov:", err);
+        }
+    }
+
+    async function izracunajSkupnoVsoto() {
+        try {
+            const res = await fetch(sestaviUrl(`${API_URL}/skupaj`));
+            const vsota = await res.json();
+            document.getElementById('skupniZnesek').innerText = vsota.toFixed(2);
+        } catch (err) {
+            console.error("Napaka pri izračunu vsote:", err);
+        }
+    }
+    async function osveziStevec() {
+        try {
+            const res = await fetch(sestaviUrl(`${API_URL}/stevilo`));
+            const stevilo = await res.json();
+            document.getElementById('steviloVnosov').innerText = stevilo;
+        } catch (err) {
+            console.error("Napaka pri pridobivanju števca:", err);
+        }
+    }
+
+    // Logika za sprotno iskanje in filtriranje
+    function filtrirajStroske() {
+        const naziv = document.getElementById('iskanjeNaziv').value;
+        const kategorijaId = document.getElementById('filterKategorija').value;
+
+        if (naziv.trim() !== '') {
+            naloziStroske(sestaviUrl(API_URL, { naziv: naziv }));
+        } else if (kategorijaId !== '') {
+            naloziStroske(sestaviUrl(API_URL, { kategorijaId: kategorijaId }));
+        } else {
+            naloziStroske();
+        }
+    }
+
+    // Počisti vsa polja za filtriranje
+    function pocistiFiltre() {
+        document.getElementById('iskanjeNaziv').value = '';
+        document.getElementById('filterKategorija').value = '';
+        naloziStroske();
+    }
+
+    // Dodajanje ali Posodabljanje stroška
+    document.getElementById('strosekForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const uporabnikId = pridobiUporabnikId();
+        if (uporabnikId === null) {
+            window.location.href = 'prijava.html';
+            return;
+        }
+        const id = document.getElementById('strosekId').value;
+        const novStrosak = {
+            naziv: document.getElementById('naziv').value,
+            znesek: parseFloat(document.getElementById('znesek').value),
+            kategorija: { id: parseInt(document.getElementById('kategorijaSelect').value) },
+            datum: document.getElementById('datum').value,
+            uporabnik: { id: uporabnikId }
+        };
+
+        if (id) {
+            // Če ID obstaja, izvedemo PUT (UREJANJE)
+            await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(novStrosak)
+            });
+        } else {
+            // Če ID ne obstaja, izvedemo POST (DODAJANJE)
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(novStrosak)
+            });
         }
 
-        // Uvoz stroškov iz CSV datoteke
-        async function uvoziCsv() {
-            const datoteka = document.getElementById('csvDatoteka').files[0];
-            if (!datoteka) {
-                prikaziCsvPorocilo('Najprej izberi CSV datoteko.', true);
+        ponastaviObrazec();
+        pocistiFiltre();
+    });
+
+    // Napolni obrazec s podatki izbranega stroška za urejanje
+    function napolniZaUrejanje(id, naziv, znesek, kategorijaId, datum) {
+        document.getElementById('strosekId').value = id;
+        document.getElementById('naziv').value = naziv;
+        document.getElementById('znesek').value = znesek;
+        document.getElementById('kategorijaSelect').value = kategorijaId;
+        document.getElementById('datum').value = datum;
+
+        document.getElementById('obrazecNaslov').innerText = 'Uredi strošek';
+        document.getElementById('submitBtn').innerText = 'Shrani spremembe';
+        document.getElementById('prekliciBtn').style.display = 'inline';
+    }
+
+    function ponastaviObrazec() {
+        document.getElementById('strosekId').value = '';
+        document.getElementById('strosekForm').reset();
+        document.getElementById('obrazecNaslov').innerText = 'Dodaj nov strošek';
+        document.getElementById('submitBtn').innerText = 'Dodaj strošek';
+        document.getElementById('prekliciBtn').style.display = 'none';
+    }
+
+    async function izbrisiStrosak(id) {
+        await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+        pocistiFiltre();
+    }
+
+    // ID prijavljenega uporabnika (prijava.html ga ob prijavi shrani v localStorage)
+    function pridobiUporabnikId() {
+        try {
+            const uporabnik = JSON.parse(localStorage.getItem('prijavljenUporabnik'));
+            return uporabnik && uporabnik.id ? uporabnik.id : null;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    // Izvoz trenutnega pogleda (z enakimi filtri kot seznam) v CSV
+    async function izvoziCsv() {
+        const naziv = document.getElementById('iskanjeNaziv').value;
+        const kategorijaId = document.getElementById('filterKategorija').value;
+        const uporabnikId = pridobiUporabnikId();
+        if (uporabnikId === null) {
+            prikaziCsvPorocilo('Za izvoz se moraš prijaviti.', true);
+            return;
+        }
+
+        const params = new URLSearchParams();
+        params.set('uporabnikId', uporabnikId);
+        if (naziv.trim() !== '') {
+            params.set('naziv', naziv);
+        } else if (kategorijaId !== '') {
+            params.set('kategorijaId', kategorijaId);
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/izvoz?${params}`);
+            if (!res.ok) {
+                prikaziCsvPorocilo('Izvoz ni uspel.', true);
+                return;
+            }
+            const blob = await res.blob();
+            const povezava = document.createElement('a');
+            povezava.href = URL.createObjectURL(blob);
+            povezava.download = 'stroski.csv';
+            povezava.click();
+            URL.revokeObjectURL(povezava.href);
+        } catch (err) {
+            prikaziCsvPorocilo('Napaka pri povezavi s strežnikom.', true);
+        }
+    }
+
+    // Uvoz stroškov iz CSV datoteke
+    async function uvoziCsv() {
+        const datoteka = document.getElementById('csvDatoteka').files[0];
+        if (!datoteka) {
+            prikaziCsvPorocilo('Najprej izberi CSV datoteko.', true);
+            return;
+        }
+
+        const uporabnikId = pridobiUporabnikId();
+        if (uporabnikId === null) {
+            prikaziCsvPorocilo('Za uvoz se moraš prijaviti.', true);
+            return;
+        }
+
+        const podatki = new FormData();
+        podatki.append('datoteka', datoteka);
+        podatki.append('uporabnikId', uporabnikId);
+
+        try {
+            const res = await fetch(`${API_URL}/uvoz`, { method: 'POST', body: podatki });
+            const rezultat = await res.json().catch(() => ({}));
+
+            if (res.status === 413) {
+                prikaziCsvPorocilo('Datoteka je prevelika (največ 1 MB).', true);
+                return;
+            }
+            if (!res.ok) {
+                prikaziCsvPorocilo(rezultat.sporocilo || 'Uvoz ni uspel.', true);
                 return;
             }
 
-            const uporabnikId = pridobiUporabnikId();
-            if (uporabnikId === null) {
-                prikaziCsvPorocilo('Za uvoz se moraš prijaviti.', true);
-                return;
+            let sporocilo = `Uvoženih: ${rezultat.uvozenih}, zavrnjenih: ${rezultat.zavrnjenih}.`;
+            if (rezultat.napake && rezultat.napake.length > 0) {
+                sporocilo += '\n' + rezultat.napake.join('\n');
             }
-
-            const podatki = new FormData();
-            podatki.append('datoteka', datoteka);
-            podatki.append('uporabnikId', uporabnikId);
-
-            try {
-                const res = await fetch(`${API_URL}/uvoz`, { method: 'POST', body: podatki });
-                const rezultat = await res.json().catch(() => ({}));
-
-                if (res.status === 413) {
-                    prikaziCsvPorocilo('Datoteka je prevelika (največ 1 MB).', true);
-                    return;
-                }
-                if (!res.ok) {
-                    prikaziCsvPorocilo(rezultat.sporocilo || 'Uvoz ni uspel.', true);
-                    return;
-                }
-
-                let sporocilo = `Uvoženih: ${rezultat.uvozenih}, zavrnjenih: ${rezultat.zavrnjenih}.`;
-                if (rezultat.napake && rezultat.napake.length > 0) {
-                    sporocilo += '\n' + rezultat.napake.join('\n');
-                }
-                prikaziCsvPorocilo(sporocilo, rezultat.zavrnjenih > 0);
-                document.getElementById('csvDatoteka').value = '';
-                pocistiFiltre();
-            } catch (err) {
-                prikaziCsvPorocilo('Napaka pri povezavi s strežnikom.', true);
-            }
+            prikaziCsvPorocilo(sporocilo, rezultat.zavrnjenih > 0);
+            document.getElementById('csvDatoteka').value = '';
+            pocistiFiltre();
+        } catch (err) {
+            prikaziCsvPorocilo('Napaka pri povezavi s strežnikom.', true);
         }
+    }
 
-        // textContent (ne innerHTML), ker sporočilo vsebuje podatke iz datoteke
-        function prikaziCsvPorocilo(besedilo, jeNapaka) {
-            try{
-            const polje = document.getElementById('csvPorocilo');
-            polje.textContent = besedilo;
-            polje.style.whiteSpace = 'pre-line';
-            polje.style.color = jeNapaka ? '#b00020' : '#1b6e1b';
-            } catch (err) {
-                document.getElementById('limitNapaka').textContent = err.message;
-            }
-        }
+    // textContent (ne innerHTML), ker sporočilo vsebuje podatke iz datoteke
+    function prikaziCsvPorocilo(besedilo, jeNapaka) {
+        const polje = document.getElementById('csvPorocilo');
+        polje.textContent = besedilo;
+        polje.style.whiteSpace = 'pre-line';
+        polje.style.color = jeNapaka ? '#b00020' : '#1b6e1b';
+    }
 
-        // Zagon ob nalaganju strani
+    // Zagon ob nalaganju strani: brez prijave preusmeri na prijavo
+    if (pridobiUporabnikId() === null) {
+        window.location.href = 'prijava.html';
+    } else {
         naloziKategorije();
         naloziStroske();
         izracunajSkupnoVsoto();
         osveziStevec();
-    </script>
+    }
+</script>
 </body>
 </html>
-<!--<!DOCTYPE html>
-<html lang="sl">
-<head>
-    <meta charset="UTF-8">
-    <title>Spremljanje stroškov</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 30px; }
-        table, th, td { border: 1px solid #ccc; border-collapse: collapse; padding: 8px; }
-        th { background-color: #f2f2f2; }
-        form { margin-bottom: 20px; }
-        input, select { margin-right: 10px; padding: 5px; }
-        button { padding: 5px 10px; cursor: pointer; }
-    </style>
-</head>
-<body>
-    <h1>Spremljanje stroškov</h1>
-
-    <h2 id="obrazecNaslov">Dodaj nov strošek</h2>
-    <form id="strosakForm">
-        
-        <input type="hidden" id="strosakId">
-
-        <input type="text" id="naziv" placeholder="Naziv (npr. Kava)" required>
-        <input type="number" step="0.01" id="znesek" placeholder="Znesek" required>
-        
-        
-        <select id="kategorijaSelect" required>
-            <option value="">Izberi kategorijo...</option>
-        </select>
-        
-        <input type="date" id="datum" required>
-        <button type="submit" id="submitBtn">Dodaj strošek</button>
-        <button type="button" id="prekliciBtn" style="display:none;" onclick="ponastaviObrazec()">Prekliči</button>
-    </form>
-
-    <h2>Seznam stroškov</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Naziv</th>
-                <th>Znesek (€)</th>
-                <th>Kategorija</th>
-                <th>Datum</th>
-                <th>Akcija</th>
-            </tr>
-        </thead>
-        <tbody id="stroskiTabela"></tbody>
-    </table>
-
-    <script>
-        const API_URL = 'http://localhost:8080/api/stroski';
-        const KATEGORIJE_URL = 'http://localhost:8080/api/kategorije';
-
-        
-        async function naloziKategorije() {
-            try {
-                const res = await fetch(KATEGORIJE_URL);
-                const kategorije = await res.json();
-                const select = document.getElementById('kategorijaSelect');
-                select.innerHTML = '<option value="">Izberi kategorijo...</option>';
-                kategorije.forEach(k => {
-                    select.innerHTML += `<option value="${k.id}">${k.naziv}</option>`;
-                });
-            } catch (err) {
-                console.error("Napaka pri nalaganju kategorij:", err);
-            }
-        }
-
-        
-        async function naloziStroske() {
-            try {
-                const res = await fetch(API_URL);
-                const stroski = await res.json();
-                const tabela = document.getElementById('stroskiTabela');
-                tabela.innerHTML = '';
-                stroski.forEach(s => {
-                    tabela.innerHTML += `
-                        <tr>
-                            <td>${s.id}</td>
-                            <td>${s.naziv}</td>
-                            <td>${s.znesek}</td>
-                            <td>${s.kategorija ? s.kategorija.naziv : ''}</td>
-                            <td>${s.datum}</td>
-                            <td>
-                                <button onclick="napolniZaUrejanje(${s.id}, '${s.naziv}', ${s.znesek}, ${s.kategorija ? s.kategorija.id : ''}, '${s.datum}')">Uredi</button>
-                                <button onclick="izbrisiStrosak(${s.id})">Izbriši</button>
-                            </td>
-                        </tr>
-                    `;
-                });
-            } catch (err) {
-                console.error("Napaka pri nalaganju stroškov:", err);
-            }
-        }
-
-        
-        document.getElementById('strosakForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const id = document.getElementById('strosakId').value;
-            const novStrosak = {
-                naziv: document.getElementById('naziv').value,
-                znesek: parseFloat(document.getElementById('znesek').value),
-                kategorija: { id: parseInt(document.getElementById('kategorijaSelect').value) },
-                datum: document.getElementById('datum').value
-            };
-
-            if (id) {
-                
-                await fetch(`${API_URL}/${id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(novStrosak)
-                });
-            } else {
-                
-                await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(novStrosak)
-                });
-            }
-
-            ponastaviObrazec();
-            naloziStroske();
-        });
-
-        
-        function napolniZaUrejanje(id, naziv, znesek, kategorijaId, datum) {
-            document.getElementById('strosakId').value = id;
-            document.getElementById('naziv').value = naziv;
-            document.getElementById('znesek').value = znesek;
-            document.getElementById('kategorijaSelect').value = kategorijaId;
-            document.getElementById('datum').value = datum;
-
-            document.getElementById('obrazecNaslov').innerText = 'Uredi strošek';
-            document.getElementById('submitBtn').innerText = 'Shrani spremembe';
-            document.getElementById('prekliciBtn').style.display = 'inline';
-        }
-
-        
-        function ponastaviObrazec() {
-            document.getElementById('strosakId').value = '';
-            document.getElementById('strosakForm').reset();
-            document.getElementById('obrazecNaslov').innerText = 'Dodaj nov strošek';
-            document.getElementById('submitBtn').innerText = 'Dodaj strošek';
-            document.getElementById('prekliciBtn').style.display = 'none';
-        }
-
-        
-        async function izbrisiStrosak(id) {
-            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
-            naloziStroske();
-        }
-
-        
-        naloziKategorije();
-        naloziStroske();
-    </script>
-</body>
-</html>-->
-
-
-
