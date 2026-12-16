@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <title>Statistika porabe</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; }
+        .filter-box { margin-bottom: 20px; padding: 15px; background-color: #f9f9f9; border: 1px solid #ddd; border-radius: 5px; }
+        input, select { margin-right: 10px; padding: 5px; }
+        button { padding: 5px 10px; cursor: pointer; }
+        .kartice { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; }
+        .kartica { flex: 1; min-width: 180px; padding: 15px; background-color: #eef6ff; border: 1px solid #b8d4f0; border-radius: 5px; }
+        .kartica .naslov { font-size: 13px; color: #555; }
+        .kartica .vrednost { font-size: 26px; font-weight: bold; margin-top: 5px; }
+        .sporocilo { padding: 10px 15px; border-radius: 5px; margin-bottom: 15px; }
+        .sporocilo.napaka { background-color: #fdecea; border: 1px solid #f5c2bd; }
+        .sporocilo.info { background-color: #fff8e1; border: 1px solid #ecd58a; }
+        .skrito { display: none; }
+    </style>
+</head>
+<body>
+<h1>Statistika porabe</h1>
+<p><a href="index.html">Stroški</a> | <a href="prijava.html">Prijava</a> | <a href="registracija.html">Registracija</a></p>
+
+<div class="filter-box">
+    <strong>Časovno obdobje:</strong><br><br>
+    <select id="obdobje">
+        <option value="mesec">Tekoči mesec</option>
+        <option value="3mesece">Zadnji 3 meseci</option>
+        <option value="leto">Tekoče leto</option>
+        <option value="poljubno">Poljubno obdobje</option>
+    </select>
+    <span id="poljubnoPolja" class="skrito">
+        Od: <input type="date" id="datumOd">
+        Do: <input type="date" id="datumDo">
+        <button type="button" id="uveljaviBtn">Prikaži</button>
+    </span>
+    <div id="izbranoObdobje" style="margin-top:10px; color:#555;"></div>
+</div>
+
+<div id="sporocilo" class="sporocilo skrito"></div>
+
+<div id="rezultat" class="kartice">
+    <div class="kartica">
+        <div class="naslov">Skupna poraba</div>
+        <div class="vrednost"><span id="skupnaPoraba">0,00</span> €</div>
+    </div>
+    <div class="kartica">
+        <div class="naslov">Povprečna dnevna poraba</div>
+        <div class="vrednost"><span id="povprecnaPoraba">0,00</span> €</div>
+    </div>
+    <div class="kartica">
+        <div class="naslov">Število transakcij</div>
+        <div class="vrednost" id="steviloTransakcij">0</div>
+    </div>
+</div>
+
+<script>
+    const STATISTIKA_URL = 'http://localhost:8080/api/statistika';
+
+    // ID prijavljenega uporabnika (prijava.html ga ob prijavi shrani v localStorage)
+    function pridobiUporabnikId() {
+        try {
+            const uporabnik = JSON.parse(localStorage.getItem('prijavljenUporabnik'));
+            return uporabnik && uporabnik.id ? uporabnik.id : null;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    // Datum kot LLLL-MM-DD v lokalnem času (toISOString bi lahko premaknil dan zaradi UTC)
+    function formatirajDatum(d) {
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${d.getFullYear()}-${mm}-${dd}`;
+    }
+
+    function formatirajZnesek(vrednost) {
+        return Number(vrednost).toLocaleString('sl-SI', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Vnaprej določena obdobja segajo do današnjega dne, da povprečje ni znižano z dnevi, ki se še niso zgodili.
+    function izracunajObdobje(izbira) {
+        const danes = new Date();
+        const doDatuma = formatirajDatum(danes);
+        if (izbira === 'mesec') {
+            return { od: formatirajDatum(new Date(danes.getFullYear(), danes.getMonth(), 1)), do: doDatuma };
+        }
+        if (izbira === '3mesece') {
+            return { od: formatirajDatum(new Date(danes.getFullYear(), danes.getMonth() - 2, 1)), do: doDatuma };
+        }
+        if (izbira === 'leto') {
+            return { od: formatirajDatum(new Date(danes.getFullYear(), 0, 1)), do: doDatuma };
+        }
+        return { od: document.getElementById('datumOd').value, do: document.getElementById('datumDo').value };
+    }
+
+    function pokaziSporocilo(besedilo, vrsta) {
+        const polje = document.getElementById('sporocilo');
+        polje.textContent = besedilo;
+        polje.className = `sporocilo ${vrsta}`;
+    }
+
+    function skrijSporocilo() {
+        document.getElementById('sporocilo').className = 'sporocilo skrito';
+    }
+
+    function ponastaviPrikaz() {
+        document.getElementById('skupnaPoraba').textContent = formatirajZnesek(0);
+        document.getElementById('povprecnaPoraba').textContent = formatirajZnesek(0);
+        document.getElementById('steviloTransakcij').textContent = '0';
+    }
+
+    async function naloziStatistiko() {
+        const izbira = document.getElementById('obdobje').value;
+        const obdobje = izracunajObdobje(izbira);
+        const info = document.getElementById('izbranoObdobje');
+        skrijSporocilo();
+
+        if (!obdobje.od || !obdobje.do) {
+            info.textContent = '';
+            ponastaviPrikaz();
+            pokaziSporocilo('Izberite začetni in končni datum.', 'info');
+            return;
+        }
+        if (obdobje.od > obdobje.do) {
+            info.textContent = '';
+            ponastaviPrikaz();
+            pokaziSporocilo('Začetni datum ne sme biti po končnem datumu.', 'napaka');
+            return;
+        }
+
+        const uporabnikId = pridobiUporabnikId();
+        if (uporabnikId === null) {
+            info.textContent = '';
+            ponastaviPrikaz();
+            pokaziSporocilo('Za ogled statistike se morate prijaviti.', 'napaka');
+            return;
+        }
+
+        info.textContent = `Obdobje: ${obdobje.od} do ${obdobje.do}`;
+        const params = new URLSearchParams({ uporabnikId: uporabnikId, od: obdobje.od, do: obdobje.do });
+        try {
+            const res = await fetch(`${STATISTIKA_URL}?${params}`);
+            if (!res.ok) {
+                let sporocilo = 'Statistike ni bilo mogoče naložiti.';
+                try { sporocilo = (await res.json()).sporocilo || sporocilo; } catch (e) { /* ni JSON */ }
+                ponastaviPrikaz();
+                pokaziSporocilo(sporocilo, 'napaka');
+                return;
+            }
+            const podatki = await res.json();
+            const p = podatki.povzetek;
+            document.getElementById('skupnaPoraba').textContent = formatirajZnesek(p.skupnaPoraba);
+            document.getElementById('povprecnaPoraba').textContent = formatirajZnesek(p.povprecnaDnevnaPoraba);
+            document.getElementById('steviloTransakcij').textContent = p.steviloTransakcij;
+            if (p.steviloTransakcij === 0) {
+                pokaziSporocilo('Za izbrano obdobje ni zabeleženih stroškov.', 'info');
+            }
+        } catch (err) {
+            ponastaviPrikaz();
+            pokaziSporocilo('Strežnik ni dosegljiv. Preverite, ali zaledje teče.', 'napaka');
+        }
+    }
+
+    document.getElementById('obdobje').addEventListener('change', () => {
+        const poljubno = document.getElementById('obdobje').value === 'poljubno';
+        document.getElementById('poljubnoPolja').className = poljubno ? '' : 'skrito';
+        if (poljubno) {
+            ponastaviPrikaz();
+            document.getElementById('izbranoObdobje').textContent = '';
+            skrijSporocilo();
+        } else {
+            naloziStatistiko();
+        }
+    });
+    document.getElementById('uveljaviBtn').addEventListener('click', naloziStatistiko);
+
+    naloziStatistiko();
+</script>
+</body>
+</html>
