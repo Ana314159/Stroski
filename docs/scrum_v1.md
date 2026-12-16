@@ -51,7 +51,7 @@ Lestvica: 1 = sploh se ne strinjam, 2 = ne strinjam se, 3 = niti se strinjam nit
  
 ### Compartmentalized (C)
  
-| Kriterij | Jakob | Član 2 | Član 3 | Končna ocena | Utemeljitev |
+| Kriterij | Jakob | Ana | Kaja | Končna ocena | Utemeljitev |
 |---|---|---|---|---|---|
 | C1.1 Behavioral Product Specification | | | | | |
 | C1.2 Separation of Product & Project Concerns | | | | | |
@@ -82,9 +82,9 @@ Ocene so zapisane v tabeli nalog (poglavje 4) in v polju **Story points** v GitH
 | 1 | Podatkovni model in poizvedbe za agregacijo porabe | [#28](https://github.com/Ana314159/Stroski/issues/28) | Jakob | 3 | Done |
 | 2 | Zaledni API za statistiko porabe v izbranem obdobju | [#29](https://github.com/Ana314159/Stroski/issues/29) | Jakob | 2 | Done |
 | 3 | UI: izbirnik časovnega obdobja in prikaz skupnih številk | [#30](https://github.com/Ana314159/Stroski/issues/30) | Jakob | 5 | Done |
-| 4 | UI: razčlenitev porabe po kategorijah (tabela in graf) | [#31](https://github.com/Ana314159/Stroski/issues/31) | _<član>_ | _ | ToDo |
-| 5 | Zaledni API za primerjavo mesecev in kategorij | [#32](https://github.com/Ana314159/Stroski/issues/32) | _<član>_ | _ | ToDo |
-| 6 | UI: primerjava mesecev in kategorij | [#33](https://github.com/Ana314159/Stroski/issues/33) | _<član>_ | _ | ToDo |
+| 4 | UI: razčlenitev porabe po kategorijah (tabela in graf) | [#31](https://github.com/Ana314159/Stroski/issues/31) | Kaja | 3 | Done |
+| 5 | Zaledni API za primerjavo mesecev in kategorij | [#32](https://github.com/Ana314159/Stroski/issues/32) | Kaja | 5 | Done |
+| 6 | UI: primerjava mesecev in kategorij | [#33](https://github.com/Ana314159/Stroski/issues/33) | Kaja | 2 | Done |
 | 7 | Obravnava praznih stanj in robnih primerov | [#34](https://github.com/Ana314159/Stroski/issues/34) | _<član>_ | _ | ToDo |
 | 8 | Testiranje in preverjanje sprejemnih kriterijev | [#35](https://github.com/Ana314159/Stroski/issues/35) | _<član>_ | _ | ToDo |
 
@@ -106,4 +106,15 @@ Dodana je končna točka `GET /api/statistika` s parametri `uporabnikId`, `od` i
 
 Dodana je stran `statistika.html` z izbirnikom obdobja (tekoči mesec, zadnji 3 meseci, tekoče leto, poljubno obdobje). Stran pokliče `GET /api/statistika` in prikaže skupno porabo, povprečno dnevno porabo in število transakcij brez ponovnega nalaganja strani. ID uporabnika se prebere iz `localStorage` (shrani ga prijava). Vnaprej določena obdobja segajo do današnjega dne, da povprečje ni znižano z dnevi, ki se še niso zgodili. Obravnavani so prazno obdobje, neveljavni datumi, neprijavljen uporabnik in nedosegljiv strežnik. V `index.html` je dodana povezava na stran.
 
+### Naloga 4: UI: razčlenitev porabe po kategorijah (tabela in graf) (#31)
+
+Na strani `statistika.html` je dodan prikaz porabe po kategorijah v tabeli in krožnem grafu. Tabela za vsako kategorijo prikaže znesek in odstotni delež, barve v grafu pa ustrezajo oznakam kategorij v tabeli. Podatki se naložijo glede na izbrano obdobje, zato se prikaz ob njegovi spremembi osveži. Ob praznem obdobju se prikaže ustrezno sporočilo.
+
+### Naloga 5: Zaledni API za primerjavo mesecev in kategorij (#32)
+
+V `StatistikaController.java` je dodana končna točka `GET/api/statistika/primerjava`. Sprejme ID uporabnika ter sezname mesecev in kategorij. V `StatistikaService.java` se meseci uredijo kronološko, za vsako kategorijo pa se izračuna poraba in razlika glede na izbrani mesec. Odgovor vsebuje znesek, primerjani mesec in porabo, absolutno razliko ter odstotno razliko. Mesec brez stroškov se upošteva z zneskom 0; prvi mesec nima primerjalne vrednosti, pri ničelni primerjalni porabi pa je odstotna razlika 0%.
+
+### Naloga 6: UI: primerjava mesecev in kategorij (#33)
+
+Na strani `statistika.html` je dodan primerjalnik z izbito načina `Meseci` ali `Kategorije`. Pri primerjavi mesecev lahko uporabnik mesece doda in odstrani, izbere pa lahko tudi kategorije. Pri primerjavi kategorij izbere mesec in osnovno kategorijo, s katero primerja ostale izbrane kategorije. Rezultati so prikazani v drsni tabeli z zneski ter razlikami. Pozitivna razlika pomeni povečanje porabe, negativna pa zmanjšanje.
 
