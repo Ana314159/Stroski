@@ -28,10 +28,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(AuthController.class) // naloži samo web sloj (controller + handler napak), brez baze
 class AuthControllerTest {
 
-    @Autowired
+    @Autowired  //sam vstavi poteben objekt(MockMvc)
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockBean  //mock znotraj springa-ustvari lažni objekt
     private UporabnikService uporabnikService;
 
     private static String json(String ime, String email, String geslo) {
