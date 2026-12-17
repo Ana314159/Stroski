@@ -47,7 +47,7 @@ Lestvica: 1 = sploh se ne strinjam, 2 = ne strinjam se, 3 = niti se strinjam nit
 | I2.4 Consistent Organizational Structure |5| |5| | |
 | I3.1 Structured Document Organization |4| |5| | |
 | I3.2 Cross-Document Context & Navigation |3| |2| | |
-| I3.3 Comprehension Support |4| |5| | |
+| I3.3 Comprehension Support |3| |5| | |
  
 ### Compartmentalized (C)
  
