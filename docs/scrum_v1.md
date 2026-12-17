@@ -36,38 +36,36 @@ Lestvica: 1 = sploh se ne strinjam, 2 = ne strinjam se, 3 = niti se strinjam nit
   
 ### Interpretable (I)
  
-| Kriterij | Jakob | Ana | Kaja | Končna ocena | Utemeljitev |
+| Kriterij | Jakob | Ana | Kaja | Končna ocena | 
 |---|---|---|---|---|---|
-| I1.1 Standardized Document Structure |4 |5 |5|5| |
-| I1.2 Stable, Unique Requirement Identifiers |4 | 4|3|4| |
-| I1.3 Explicit Template Declaration & Enforcement |3 |4 |4|4| |
-| I2.1 Standardized Terminology & Concept Definitions |3 | 3|2|3| |
-| I2.2 Uniform Identifiers & Notation | 4| 4|4|4| |
-| I2.3 Cross-Artifact Alignment & Traceability | 4|4 |4|4| |
-| I2.4 Consistent Organizational Structure |5 | 5|5|5| |
-| I3.1 Structured Document Organization | 4| 5|5|5| |
-| I3.2 Cross-Document Context & Navigation | 3| 3|2|3| |
-| I3.3 Comprehension Support | 3| 4|5|4| |
+| I1.1 Standardized Document Structure |4 |5 |5|5|  
+| I1.2 Stable, Unique Requirement Identifiers |4 | 4|4|4| 
+| I1.3 Explicit Template Declaration & Enforcement |3 |4 |4|4| 
+| I2.1 Standardized Terminology & Concept Definitions |3 | 3|2|3| 
+| I2.2 Uniform Identifiers & Notation | 4| 4|4|4| 
+| I2.3 Cross-Artifact Alignment & Traceability | 4|4 |4|4| 
+| I2.4 Consistent Organizational Structure |5 | 5|5|5| 
+| I3.1 Structured Document Organization | 4| 5|5|5| 
+| I3.2 Cross-Document Context & Navigation | 3| 3|2|3| 
+| I3.3 Comprehension Support | 3| 4|5|4| 
 
  
 ### Compartmentalized (C)
  
-| Kriterij | Jakob | Ana | Kaja | Končna ocena | Utemeljitev |
+| Kriterij | Jakob | Ana | Kaja | Končna ocena | 
 |---|---|---|---|---|---|
-| C1.1 Behavioral Product Specification |4 |5 |5|5| |
-| C1.2 Separation of Product & Project Concerns |4 | 4| 4|4| |
-| C1.3 Traceable Transition to Implementation | 4|5 |5|5| |
-| C2.1 Technical Context & Implementation Foundations |3 |4 |4|4| |
-| C2.2 Implementation Planning & Task Organization |5 | 5|5|5| |
-| C2.3 Requirements-to-Implementation Traceability | 4| 4|4|4| |
-| C2.4 Implementation Data Models & Evolution Planning | 2| 3|3|3| |
+| C1.1 Behavioral Product Specification |4 |5 |5|5| 
+| C1.2 Separation of Product & Project Concerns |4 | 4| 4|4| 
+| C1.3 Traceable Transition to Implementation | 4|5 |5|5| 
+| C2.1 Technical Context & Implementation Foundations |3 |4 |4|4| 
+| C2.2 Implementation Planning & Task Organization |5 | 5|5|5| 
+| C2.3 Requirements-to-Implementation Traceability | 4| 4|4|4| 
+| C2.4 Implementation Data Models & Evolution Planning | 2| 3|3|3| 
 
 
 ### Povzetek ocene
 
-_<2–4 stavki: kje je specifikacija močna, kje šibka in kaj ste zaradi tega popravili ali dopolnili.>_
-
----
+Struktura in sledljivost sta močni, medtem ko slovarja, issue tamplata in razdelka z tehničnim kontekstom ni. Podatkovni model ni vpisan. 
 
 ## 3. Planning poker
 
@@ -87,8 +85,8 @@ Ocene so zapisane v tabeli nalog (poglavje 4) in v polju **Story points** v GitH
 | 4 | UI: razčlenitev porabe po kategorijah (tabela in graf) | [#31](https://github.com/Ana314159/Stroski/issues/31) | Kaja | 3 | Done |
 | 5 | Zaledni API za primerjavo mesecev in kategorij | [#32](https://github.com/Ana314159/Stroski/issues/32) | Kaja | 5 | Done |
 | 6 | UI: primerjava mesecev in kategorij | [#33](https://github.com/Ana314159/Stroski/issues/33) | Kaja | 2 | Done |
-| 7 | Obravnava praznih stanj in robnih primerov | [#34](https://github.com/Ana314159/Stroski/issues/34) | Ana Dušak | 1 | Done |
-| 8 | Testiranje in preverjanje sprejemnih kriterijev | [#35](https://github.com/Ana314159/Stroski/issues/35) | Ana Dušak | 1 | Done |
+| 7 | Obravnava praznih stanj in robnih primerov | [#34](https://github.com/Ana314159/Stroski/issues/34) | Ana Dušak | 2 | Done |
+| 8 | Testiranje in preverjanje sprejemnih kriterijev | [#35](https://github.com/Ana314159/Stroski/issues/35) | Ana Dušak | 3 | Done |
 
 Pull Requesti: [#36](https://github.com/Ana314159/Stroski/pull/36) (naloga 1), [#37](https://github.com/Ana314159/Stroski/pull/37) (naloga 2), [#38](https://github.com/Ana314159/Stroski/pull/38) (naloga 1)
 
