@@ -37,7 +37,7 @@ Lestvica: 1 = sploh se ne strinjam, 2 = ne strinjam se, 3 = niti se strinjam nit
 ### Interpretable (I)
  
 | Kriterij | Jakob | Ana | Kaja | Končna ocena | 
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | I1.1 Standardized Document Structure |4 |5 |5|5|
 | I1.2 Stable, Unique Requirement Identifiers |4 | 4|4|4|
 | I1.3 Explicit Template Declaration & Enforcement |3 |4 |4|4|
@@ -53,7 +53,7 @@ Lestvica: 1 = sploh se ne strinjam, 2 = ne strinjam se, 3 = niti se strinjam nit
 ### Compartmentalized (C)
  
 | Kriterij | Jakob | Ana | Kaja | Končna ocena | 
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | C1.1 Behavioral Product Specification |4 |5 |5|5|
 | C1.2 Separation of Product & Project Concerns |4 | 4| 4|4|
 | C1.3 Traceable Transition to Implementation | 4|5 |5|5|
