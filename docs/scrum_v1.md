@@ -38,28 +38,28 @@ Lestvica: 1 = sploh se ne strinjam, 2 = ne strinjam se, 3 = niti se strinjam nit
  
 | Kriterij | Jakob | Ana | Kaja | Končna ocena | Utemeljitev |
 |---|---|---|---|---|---|
-| I1.1 Standardized Document Structure | | |5| | |
-| I1.2 Stable, Unique Requirement Identifiers | | |3| | |
-| I1.3 Explicit Template Declaration & Enforcement | | |4| | |
-| I2.1 Standardized Terminology & Concept Definitions | | |2| | |
-| I2.2 Uniform Identifiers & Notation | | |4| | |
-| I2.3 Cross-Artifact Alignment & Traceability | | |4| | |
-| I2.4 Consistent Organizational Structure | | |5| | |
-| I3.1 Structured Document Organization | | |5| | |
-| I3.2 Cross-Document Context & Navigation | | |2| | |
-| I3.3 Comprehension Support | | |5| | |
+| I1.1 Standardized Document Structure | |5 |5| | |
+| I1.2 Stable, Unique Requirement Identifiers | | 4|3| | |
+| I1.3 Explicit Template Declaration & Enforcement | |4 |4| | |
+| I2.1 Standardized Terminology & Concept Definitions | | 3|2| | |
+| I2.2 Uniform Identifiers & Notation | | 4|4| | |
+| I2.3 Cross-Artifact Alignment & Traceability | |4 |4| | |
+| I2.4 Consistent Organizational Structure | | 5|5| | |
+| I3.1 Structured Document Organization | | 5|5| | |
+| I3.2 Cross-Document Context & Navigation | | 3|2| | |
+| I3.3 Comprehension Support | | 4|5| | |
  
 ### Compartmentalized (C)
  
 | Kriterij | Jakob | Ana | Kaja | Končna ocena | Utemeljitev |
 |---|---|---|---|---|---|
-| C1.1 Behavioral Product Specification | | |5| | |
-| C1.2 Separation of Product & Project Concerns | | | | | |
-| C1.3 Traceable Transition to Implementation | | |5| | |
-| C2.1 Technical Context & Implementation Foundations | | |4| | |
-| C2.2 Implementation Planning & Task Organization | | |5| | |
-| C2.3 Requirements-to-Implementation Traceability | | |4| | |
-| C2.4 Implementation Data Models & Evolution Planning | | |3| | |
+| C1.1 Behavioral Product Specification | |5 |5| | |
+| C1.2 Separation of Product & Project Concerns | | 4| | | |
+| C1.3 Traceable Transition to Implementation | |5 |5| | |
+| C2.1 Technical Context & Implementation Foundations | |4 |4| | |
+| C2.2 Implementation Planning & Task Organization | | 5|5| | |
+| C2.3 Requirements-to-Implementation Traceability | | 4|4| | |
+| C2.4 Implementation Data Models & Evolution Planning | | 3|3| | |
 
 ### Povzetek ocene
 
@@ -85,8 +85,8 @@ Ocene so zapisane v tabeli nalog (poglavje 4) in v polju **Story points** v GitH
 | 4 | UI: razčlenitev porabe po kategorijah (tabela in graf) | [#31](https://github.com/Ana314159/Stroski/issues/31) | Kaja | 3 | Done |
 | 5 | Zaledni API za primerjavo mesecev in kategorij | [#32](https://github.com/Ana314159/Stroski/issues/32) | Kaja | 5 | Done |
 | 6 | UI: primerjava mesecev in kategorij | [#33](https://github.com/Ana314159/Stroski/issues/33) | Kaja | 2 | Done |
-| 7 | Obravnava praznih stanj in robnih primerov | [#34](https://github.com/Ana314159/Stroski/issues/34) | _<član>_ | _ | ToDo |
-| 8 | Testiranje in preverjanje sprejemnih kriterijev | [#35](https://github.com/Ana314159/Stroski/issues/35) | _<član>_ | _ | ToDo |
+| 7 | Obravnava praznih stanj in robnih primerov | [#34](https://github.com/Ana314159/Stroski/issues/34) | Ana Dušak | _ | Done |
+| 8 | Testiranje in preverjanje sprejemnih kriterijev | [#35](https://github.com/Ana314159/Stroski/issues/35) | Ana Dušak | _ | Done |
 
 Pull Requesti: [#36](https://github.com/Ana314159/Stroski/pull/36) (naloga 1), [#37](https://github.com/Ana314159/Stroski/pull/37) (naloga 2), [#38](https://github.com/Ana314159/Stroski/pull/38) (naloga 1)
 
@@ -118,3 +118,10 @@ V `StatistikaController.java` je dodana končna točka `GET/api/statistika/prime
 
 Na strani `statistika.html` je dodan primerjalnik z izbito načina `Meseci` ali `Kategorije`. Pri primerjavi mesecev lahko uporabnik mesece doda in odstrani, izbere pa lahko tudi kategorije. Pri primerjavi kategorij izbere mesec in osnovno kategorijo, s katero primerja ostale izbrane kategorije. Rezultati so prikazani v drsni tabeli z zneski ter razlikami. Pozitivna razlika pomeni povečanje porabe, negativna pa zmanjšanje.
 
+### Naloga 7: Obravnava praznih stanj in robnih primerov (#34)
+
+Preverjeno je delovanje statistike porabe v robnih primerih in praznih stanjih v uporabniškem vmesniku (`statistika.html`) ter zaledni logiki (`StatistikaService`): neprijavljen uporabnik dobi poziv k prijavi in začetne vrednosti, neveljaven razpon datumov (začetni datum po končnem) izpiše opozorilo, obdobje brez stroškov prikaže ustrezno obvestilo z ničelnimi vrednostmi, pri primerjavi brez izbranih elementov pa se prikaže poziv k izbiri brez napak.
+
+### Naloga 8: Testiranje in preverjanje sprejemnih kriterijev (#35)
+
+Izvedeno je ročno testiranje vseh 8 sprejemnih kriterijev uporabniške zgodbe #27 v brskalniku ob zagnanem zaledju: izbira obdobij, prikaz skupne in povprečne dnevne porabe ter števila transakcij, razčlenitev po kategorijah v tabeli in grafu, primerjava po mesecih in kategorijah, prikaz ob praznem obdobju, ujemanje zneskov ter sprotna posodobitev brez ponovnega nalaganja celotne strani.
